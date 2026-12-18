@@ -12,7 +12,7 @@ With Python 3.11+, Git and the .NET 10 SDK, use this command at the repository r
 python3 tools/build.py receiver
 ```
 
-The result is `dist/LumaFace-VRCFT-0.6.6.zip`. The helper also prints its SHA-256 digest. This target skips the Android model, signing keys and Magisk. The PICO files included in Test 2 are the same signed pair as Test 1. Release builds omit revision and symbol metadata tied to the checkout. Use a Debug build for symbols. Different SDK or dependency versions can still change a local hash.
+The result is `dist/LumaFace-VRCFT-0.6.6.zip`. The helper also prints its SHA-256 digest. This target skips the Android model, signing keys and Magisk. The v1.0.1 release keeps the exact files from Test 2. Component versions remain 1.0.1-test.1 for the signed PICO pair and 0.6.6 for the PC module. Release builds omit revision and symbol metadata tied to the checkout. Use a Debug build for symbols. Different SDK or dependency versions can still change a local hash.
 
 ## Toolchain
 
@@ -60,7 +60,7 @@ python3 tools/build.py all --accept-dinov3
 unset BRIDGE_KEYSTORE_PASSWORD BRIDGE_KEY_PASSWORD
 ```
 
-Output is written to `dist/`. The helper checks the APK signature before hashing the APK and building the matching module. The public release renames the three-file manifest to `SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt`. For a local consistency check run `(cd dist && shasum -a 256 -c SHA256SUMS.txt)` or use `sha256sum -c` on Linux. For Windows you can inspect a file with `Get-FileHash -Algorithm SHA256`.
+Output is written to `dist/`. The helper checks the APK signature before hashing the APK and building the matching module. The public release renames the three-file manifest to `SHA256SUMS-1.0.1-PC-0.6.6.txt`. For a local consistency check run `(cd dist && shasum -a 256 -c SHA256SUMS.txt)` or use `sha256sum -c` on Linux. For Windows you can inspect a file with `Get-FileHash -Algorithm SHA256`.
 
 **Never combine a locally rebuilt APK with the published Magisk ZIP.** The module checks the entire APK file. Signing, code changes and even build metadata change the digest. A different signing certificate also prevents an in-place Android update. Avoid uninstalling a working app without considering the loss of private calibration data.
 

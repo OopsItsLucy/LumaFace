@@ -2,7 +2,11 @@
 
 [English](../README.md) · [Deutsch](../README.de.md) · [简体中文](../README.zh-CN.md) · [How it works](ARCHITECTURE.md) · [Build guide](BUILD.md)
 
-## Test 2 · Windows receiver 0.6.6
+## Release v1.0.1
+
+This first regular release uses the three installable files from [Test 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2) with matching SHA-256 digests. The component version numbers are unchanged. Existing Test 2 installations need no update. The results and limitations below apply to these same files.
+
+## Windows receiver 0.6.6
 
 **Status** · The new Windows mapping has passed controlled tests. An in-game comparison of 0.6.6 is pending. The physical observations below concern earlier receivers and the unchanged headset pair. Compare the same avatar, profile and streaming settings when reporting a result.
 

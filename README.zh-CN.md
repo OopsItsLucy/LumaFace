@@ -1,22 +1,24 @@
 ![LumaFace · PICO 4 Pro 与 VRCFaceTracking](docs/images/lumaface.svg)
 
-[English](README.md) · [Deutsch](README.de.md) · **简体中文** &nbsp; / &nbsp; **[下载测试版 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2)** · [测试报告](docs/TESTS.md) · [构建指南](docs/BUILD.md)
+[English](README.md) · [Deutsch](README.de.md) · **简体中文** &nbsp; / &nbsp; **[下载 v1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1)** · [测试报告](docs/TESTS.md) · [构建指南](docs/BUILD.md)
 
 # 适用于 PICO 4 Pro 的 LumaFace
 
 试试只鼓起左脸颊，再换到右边，或者把舌头伸向右上方。LumaFace 在头显上分析嘴部红外图像，把眼动、面部、舌头和左右脸颊的追踪数值直接发给 VRCFaceTracking。电脑端保留平时使用的 PCVR 串流软件和 VRCFT 即可，无需启动 PC Studio 或额外的训练工具。
 
-## 测试版 2 · 让舌尖上抬更平滑
+**已经在用测试版 2？** 无需重复安装。首个正式发行版沿用完全相同的三个文件。头显上的 APK 和 Magisk 模块仍显示 `1.0.1-test.1`，Windows 接收模块为 `0.6.6`。
+
+## v1.0.1 · 让舌尖上抬更平滑
 
 电脑端接收模块 **0.6.6** 让舌尖更平滑地上抬，并根据伸舌幅度调节弯曲角度，减少嘴唇遮挡。相机模型仍在 PICO 上运行。VRCFT 只处理追踪数值，可关闭新功能。目前已完成模拟测试，仍需在 VRChat 中实际验证。[调整响应](packaging/RECEIVER.md)。
 
-**[↓ Windows 接收模块 · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)**
+**[↓ Windows 接收模块 · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)**
 
-## 已安装 LumaFace？只需更新电脑端接收模块
+## 从 Beta 1 或测试版 1 升级
 
-请保留头显上能正常工作的 APK 和 Magisk 模块。**修复伸舌问题只需更新 Windows 端的 ZIP。** 首个 Beta 1 和本次 1.0.1-test.1 的配套头显文件均可使用。
+请保留头显上能正常工作的 APK 和 Magisk 模块。**修复伸舌问题只需更新 Windows 端的 ZIP。** 首个 Beta 1 和测试版 1 的配套头显文件均可使用。
 
-1. 备份接收模块设置。在 VRCFaceTracking 中直接导入 **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)**，无需解压。从系统托盘彻底退出 VRCFT，再重新启动，确认模块显示为 **LumaFace · Unified PICO 0.6.6**。
+1. 备份接收模块设置。在 VRCFaceTracking 中直接导入 **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)**，无需解压。从系统托盘彻底退出 VRCFT，再重新启动，确认模块显示为 **LumaFace · Unified PICO 0.6.6**。
 2. 选择**快速配置**。在新版 APK 的设置中关闭**使用 PICO 原生伸舌幅度**，以便同时发送两组测量值。Beta 1 已默认发送两组数据。无须重新校准。使用无线网络时请关闭**仅限 USB**。
 3. 在镜子前先水平移动舌头，然后慢慢斜向上移动。换一侧再试，然后斜向下收回。留意嘴唇附近是否出现断层或舌尖意外上翘。最后正常说几句话。
 
@@ -34,10 +36,10 @@
 
 | 测试版文件 | 用途 |
 | --- | --- |
-| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-1.0.1-test.1.apk) | 在 PICO 上安装，先检查固件。 |
-| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-Magisk-1.0.1-test.1.zip) | 覆盖更新 PicoET-Enhance。仅向与本安装包匹配的 APK 提供本地相机帧。 |
-| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip) | 在电脑端用 VRCFaceTracking 直接导入 ZIP。 |
-| [`SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt) | 用于核对以上三个文件。 |
+| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-1.0.1-test.1.apk) | 在 PICO 上安装，先检查固件。 |
+| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-Magisk-1.0.1-test.1.zip) | 覆盖更新 PicoET-Enhance。仅向与本安装包匹配的 APK 提供本地相机帧。 |
+| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip) | 在电脑端用 VRCFaceTracking 直接导入 ZIP。 |
+| [`SHA256SUMS-1.0.1-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/SHA256SUMS-1.0.1-PC-0.6.6.txt) | 用于核对以上三个文件。 |
 
 ## 安装步骤
 

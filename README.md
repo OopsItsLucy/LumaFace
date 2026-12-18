@@ -1,22 +1,24 @@
 ![LumaFace · PICO 4 Pro to VRCFaceTracking](docs/images/lumaface.svg)
 
-**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; **[Download Test 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2)** · [Test report](docs/TESTS.md) · [Build guide](docs/BUILD.md)
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; **[Download v1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1)** · [Test report](docs/TESTS.md) · [Build guide](docs/BUILD.md)
 
 # LumaFace for PICO 4 Pro
 
 Puff out one cheek, switch sides, then stick your tongue out diagonally. LumaFace uses the PICO mouth camera to estimate these expressions on the headset. It sends tracking values for your eyes, face, tongue and cheeks directly to a VRCFaceTracking module. Your PC runs your usual PCVR stream and VRCFT. No PC Studio or desktop training tool is required.
 
-## Test 2 · Smoother tongue movement
+**Already on Test 2?** You have all three files. This first regular release keeps their exact bytes. The paired headset builds still show `1.0.1-test.1` and the Windows receiver shows `0.6.6`.
 
-Receiver **0.6.6** eases upward movement and coordinates the bend with extension to keep the tip clear of the lips. The PICO still runs the camera model. The correction works on numeric values in VRCFT and can be turned off. This is a preview. The new response has passed simulated tests and still needs an in-game check. [Adjust the response](packaging/RECEIVER.md).
+## v1.0.1 · Smoother tongue movement
 
-**[↓ Windows ZIP · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)**
+Receiver **0.6.6** eases upward movement and coordinates the bend with extension to keep the tip clear of the lips. The PICO still runs the camera model. The correction works on numeric values in VRCFT and can be turned off. The new response has passed simulated tests and still needs an in-game check. [Adjust the response](packaging/RECEIVER.md).
 
-## Already using LumaFace? Update only the Windows receiver
+**[↓ Windows ZIP · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)**
 
-Keep the working APK and Magisk module together on your PICO. **The tongue fix needs only the new Windows ZIP.** It works with both the original Beta 1 pair and the 1.0.1-test.1 pair.
+## Upgrading from Beta 1 or Test 1?
 
-1. Back up your receiver settings. Import **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)** intact in VRCFaceTracking. Quit VRCFT from the system tray and reopen it. Check for **LumaFace · Unified PICO 0.6.6**.
+Keep the working APK and Magisk module together on your PICO. **Only the Windows receiver needs updating.** It works with both the original Beta 1 pair and the 1.0.1-test.1 pair.
+
+1. Back up your receiver settings. Import **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)** intact in VRCFaceTracking. Quit VRCFT from the system tray and reopen it. Check for **LumaFace · Unified PICO 0.6.6**.
 2. Select **Fast profile**. In the new APK, turn off **Settings → Tongue and cheeks → Use PICO tongue extension** so the receiver gets both measurements. Beta 1 already sends both. Keep your saved calibration. For Wi-Fi, leave **USB only** off.
 3. In a mirror, go from a horizontal tongue to a slow upward diagonal. Try the other side, then move diagonally down and retract. Look for an unexpected lift or a gap at the lip. Check normal speech too.
 
@@ -34,10 +36,10 @@ You need a rooted **PICO 4 Pro** with Magisk, a Windows PC running **VRCFaceTrac
 
 | Test package | Where it goes |
 | --- | --- |
-| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-1.0.1-test.1.apk) | Install on the PICO. Check firmware before replacing your existing module. |
-| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-Magisk-1.0.1-test.1.zip) | Update PicoET-Enhance. The module checks the exact APK before passing camera frames. |
-| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip) | Import the intact archive in VRCFaceTracking. |
-| [`SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt) | Check all three downloads. |
+| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-1.0.1-test.1.apk) | Install on the PICO. Check firmware before replacing your existing module. |
+| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-Magisk-1.0.1-test.1.zip) | Update PicoET-Enhance. The module checks the exact APK before passing camera frames. |
+| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip) | Import the intact archive in VRCFaceTracking. |
+| [`SHA256SUMS-1.0.1-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/SHA256SUMS-1.0.1-PC-0.6.6.txt) | Check all three downloads. |
 
 ## Install
 

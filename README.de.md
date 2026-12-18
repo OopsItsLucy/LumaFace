@@ -1,22 +1,24 @@
 ![LumaFace · PICO 4 Pro und VRCFaceTracking](docs/images/lumaface.svg)
 
-[English](README.md) · **Deutsch** · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; **[Download Test 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2)** · [Testbericht](docs/TESTS.md) · [Selbst bauen](docs/BUILD.md)
+[English](README.md) · **Deutsch** · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; **[Download v1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1)** · [Testbericht](docs/TESTS.md) · [Selbst bauen](docs/BUILD.md)
 
 # LumaFace für die PICO 4 Pro
 
 Blas eine Wange auf, wechsle zur anderen oder streck die Zunge schräg nach oben. LumaFace berechnet diese Bewegungen direkt auf der Brille und schickt die Werte zusammen mit Augen und Gesicht an VRCFaceTracking. Am PC brauchst du neben deinem gewohnten PCVR-Streaming nur VRCFaceTracking mit dem mitgelieferten Modul. PC Studio und ein separates Trainingsprogramm entfallen.
 
-## Test 2 · Sanftere Zungenbewegungen
+**Du nutzt schon Test 2?** Dann bist du auf dem aktuellen Stand. Der erste reguläre Release übernimmt alle drei Dateien unverändert. APK und Magisk-Modul tragen weiter die Versionsnummer `1.0.1-test.1`, das Windows-Modul `0.6.6`.
+
+## v1.0.1 · Sanftere Zungenbewegungen
 
 Das PC-Modul **0.6.6** hebt die Zungenspitze sanfter an und stimmt den Winkel auf die Länge ab. So soll die Zunge seltener von der Lippe verdeckt werden. Das Kameramodell läuft weiter auf der PICO. Die Korrektur nutzt die Messwerte in VRCFT und lässt sich abschalten. Die neue Bewegung wurde simuliert. Der Spiegeltest in VRChat steht noch aus. [Reaktion einstellen](packaging/RECEIVER.md).
 
-**[↓ Windows-ZIP · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)**
+**[↓ Windows-ZIP · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)**
 
-## LumaFace läuft schon? Dann reicht das PC-Update
+## Wechsel von Beta 1 oder Test 1
 
-Lass die funktionierende Kombination aus APK und Magisk-Modul auf der PICO. **Für die Zungenkorrektur brauchst du nur die neue Windows-ZIP.** Sie funktioniert mit der ersten Beta und mit der Testversion 1.0.1-test.1.
+Lass die funktionierende Kombination aus APK und Magisk-Modul auf der PICO. **Für die Zungenkorrektur brauchst du nur die neue Windows-ZIP.** Sie funktioniert mit der ersten Beta und mit den PICO-Dateien aus Test 1.
 
-1. Sichere die Einstellungen deines Empfängers. Importiere **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)** unentpackt in VRCFaceTracking. Beende VRCFT auch unten rechts neben der Uhr und starte es erneut. Prüfe, ob **LumaFace · Unified PICO 0.6.6** erscheint.
+1. Sichere die Einstellungen deines Empfängers. Importiere **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)** unentpackt in VRCFaceTracking. Beende VRCFT auch unten rechts neben der Uhr und starte es erneut. Prüfe, ob **LumaFace · Unified PICO 0.6.6** erscheint.
 2. Wähle **Schnellprofil**. Schalte in der neuen APK unter **Einstellungen → Zunge und Wangen** die Option **Zungenlänge von PICO** aus. So kommen beide Messwerte an. Die erste Beta sendet schon beide. Dein gespeichertes Profil bleibt erhalten. Für WLAN bleibt **Nur per USB** aus.
 3. Bewege die Zunge vor einem Spiegel erst waagerecht, dann langsam schräg nach oben. Wechsle die Seite und zieh sie schräg nach unten ein. Achte auf ungewolltes Anheben und Lücken an der Lippe. Sprich danach ein paar Worte.
 
@@ -32,12 +34,12 @@ Lass die funktionierende Kombination aus APK und Magisk-Modul auf der PICO. **F�
 
 Eine gerootete PICO 4 Pro mit Magisk, einen Windows-PC mit VRCFaceTracking 5.4.5 oder 6 und einen Avatar mit getrennten Wangen- und Zungenparametern. Mit Virtual Desktop oder einem anderen PCVR-Streamer kann LumaFace im Hintergrund laufen.
 
-| Datei im Testpaket | Verwendung |
+| Datei im Release | Verwendung |
 | --- | --- |
-| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-1.0.1-test.1.apk) | Hauptapp auf der PICO. Hier prüfst du die Firmware, startest das Tracking und siehst die Werte. |
-| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-Magisk-1.0.1-test.1.zip) | Ersetzt PicoET-Enhance unter derselben Modul-ID. Liefert lokale Mundbilder an genau diese APK. |
-| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip) | Wird am PC direkt in VRCFaceTracking importiert. |
-| [`SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt) | Damit kannst du die drei Downloads kontrollieren. |
+| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-1.0.1-test.1.apk) | Hauptapp auf der PICO. Hier prüfst du die Firmware, startest das Tracking und siehst die Werte. |
+| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-Magisk-1.0.1-test.1.zip) | Ersetzt PicoET-Enhance unter derselben Modul-ID. Liefert lokale Mundbilder an genau diese APK. |
+| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip) | Wird am PC direkt in VRCFaceTracking importiert. |
+| [`SHA256SUMS-1.0.1-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/SHA256SUMS-1.0.1-PC-0.6.6.txt) | Damit kannst du die drei Downloads kontrollieren. |
 
 ## Installation
 
