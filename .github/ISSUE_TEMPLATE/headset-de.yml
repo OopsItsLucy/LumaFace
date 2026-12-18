@@ -1,0 +1,44 @@
+name: "Headset-Test · Deutsch"
+description: "Teile deinen PICO-Test mit, auch wenn schon die Firmwareprüfung scheitert."
+title: "[PICO 4 Pro] "
+body:
+  - type: markdown
+    attributes:
+      value: "Dieser Bericht ist öffentlich. Lass Kamerabilder, Profile, persönliche Logs, IP-Adressen, Seriennummern und Schlüssel weg. Bei einer Firmwareabweichung bitte vor dem Modulwechsel stoppen. Fülle nur aus, was du prüfen konntest."
+  - type: input
+    id: versions
+    attributes:
+      label: "Versionen von PICO OS, LumaFace und VRCFT"
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: "Firmwareprüfung"
+      options:
+        - "Dateien passen"
+        - "Abweichung, abgebrochen"
+        - "Prüfung nicht möglich"
+        - "Nicht geprüft"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: "Modus"
+      options:
+        - "Standard"
+        - "Schnellprofil"
+        - "Nur PICO"
+        - "Start nicht möglich"
+  - type: textarea
+    id: expressions
+    attributes:
+      label: "Was hast du beobachtet?"
+      description: "Teste beide Wangen einzeln und zusammen. Welche Zungenrichtungen funktionieren? Stimmen Vorschau, VRCFT und Avatar überein?"
+  - type: input
+    id: rates
+    attributes:
+      label: "Augen / Mund / Kamera / Zusatz in Hz"
+      description: "Falls bekannt, ergänze die gesendete Rate und wie lange der Stream schon lief."
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Wie lässt es sich nachstellen?"
+      description: "Verbindung, Streaming-App, Schritte und das erwartete Verhalten."

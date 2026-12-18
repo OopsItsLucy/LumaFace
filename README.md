@@ -101,6 +101,8 @@ Raw mouth frames stay on the headset. The fast profile stores derived features a
 
 To revert, stop LumaFace and disable its VRCFT module. Reinstall your saved original Magisk ZIP and reboot. Check the original LAN camera switch before opening your old bridge. Restore the original receiver and configuration.
 
+[Share a headset test](https://github.com/OopsItsLucy/LumaFace/issues/new?template=headset-en.yml) · A firmware mismatch is useful feedback too. Please leave out camera images and personal profiles.
+
 ## Source and credits
 
 [Architecture and packet format](docs/ARCHITECTURE.md) · [Build](docs/BUILD.md) · [Verification and limitations](docs/TESTS.md) · [Licenses and sources](NOTICE.md)

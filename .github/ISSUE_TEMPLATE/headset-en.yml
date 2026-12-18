@@ -1,0 +1,44 @@
+name: "Headset test · English"
+description: "Share a PICO 4 Pro test, including a failed firmware check."
+title: "[PICO 4 Pro] "
+body:
+  - type: markdown
+    attributes:
+      value: "This is a public report. Leave out camera images, profiles, logs with personal data, IP addresses, serial numbers and keys. If firmware differs, stop before replacing the module. Fill in only what you could check."
+  - type: input
+    id: versions
+    attributes:
+      label: "PICO OS, LumaFace and VRCFT versions"
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: "Firmware check"
+      options:
+        - "Files match"
+        - "Mismatch, stopped"
+        - "Unable to verify"
+        - "Not checked"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: "Mode"
+      options:
+        - "Standard"
+        - "Fast profile"
+        - "Native PICO only"
+        - "Could not start"
+  - type: textarea
+    id: expressions
+    attributes:
+      label: "What happened?"
+      description: "Try one cheek at a time, then both. Which tongue directions worked? Did the preview, VRCFT and your avatar agree?"
+  - type: input
+    id: rates
+    attributes:
+      label: "Eyes / Mouth / Camera / Extra in Hz"
+      description: "Include the sent rate and approximate time streaming if available."
+  - type: textarea
+    id: steps
+    attributes:
+      label: "How to repeat it"
+      description: "Connection, streamer, steps, and what you expected."

@@ -107,6 +107,8 @@ Die Mundbilder bleiben auf der Brille. Das Schnellprofil speichert Merkmale und 
 
 Zum Zurückwechseln stoppe LumaFace und deaktiviere das VRCFT-Modul. Installiere deine gesicherte Original-Magisk-ZIP und starte neu. Prüfe vor dem Start der alten Bridge, ob die alte LAN-Kameraeinstellung wieder aktiv ist. Stelle dann die bisherige PC-Konfiguration wieder her.
 
+[Testbericht senden](https://github.com/OopsItsLucy/LumaFace/issues/new?template=headset-de.yml) · Auch eine abweichende Firmware hilft beim Eingrenzen. Bitte keine Gesichtsaufnahmen oder persönlichen Profile hochladen.
+
 ## Quellcode und Mitwirkende
 
 [Technischer Überblick](docs/ARCHITECTURE.md) · [Build-Anleitung](docs/BUILD.md) · [Tests und Grenzen](docs/TESTS.md) · [Lizenzen und Quellen](NOTICE.md)

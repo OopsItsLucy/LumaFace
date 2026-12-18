@@ -103,6 +103,8 @@
 
 如需恢复，先停止 LumaFace，禁用其 VRCFT 模块。重新安装备份的原版 Magisk ZIP 并重启。打开旧版 Bridge 前请检查相机广播开关，原设置可能重新生效。最后恢复原来的电脑端接收模块与配置。
 
+[提交头显测试反馈](https://github.com/OopsItsLucy/LumaFace/issues/new?template=headset-zh.yml) · 固件不匹配的结果也有帮助。请勿上传相机画面或个人校准配置。
+
 ## 源代码与致谢
 
 [架构与协议](docs/ARCHITECTURE.md) · [构建](docs/BUILD.md) · [验证范围与限制](docs/TESTS.md) · [许可与来源](NOTICE.md)

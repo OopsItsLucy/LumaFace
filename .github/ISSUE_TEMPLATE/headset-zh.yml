@@ -1,0 +1,44 @@
+name: "头显测试 · 简体中文"
+description: "分享 PICO 4 Pro 的测试结果，也欢迎反馈固件检查未通过的情况。"
+title: "[PICO 4 Pro] "
+body:
+  - type: markdown
+    attributes:
+      value: "这是公开反馈。请勿上传相机画面、个人配置、含隐私信息的日志、IP 地址、序列号或密钥。固件不匹配时请停止安装。只需填写能确认的内容。"
+  - type: input
+    id: versions
+    attributes:
+      label: "PICO OS、LumaFace 和 VRCFT 的版本"
+  - type: dropdown
+    id: firmware
+    attributes:
+      label: "固件检查"
+      options:
+        - "文件匹配"
+        - "固件不匹配，已停止"
+        - "无法验证"
+        - "尚未检查"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: "模式"
+      options:
+        - "标准"
+        - "快速配置"
+        - "仅用 PICO"
+        - "无法启动"
+  - type: textarea
+    id: expressions
+    attributes:
+      label: "实际表现如何？"
+      description: "能否单独鼓起左侧或右侧脸颊？两侧同时鼓起是否正常？哪些舌头方向可用？预览、VRCFT 和虚拟形象的结果是否一致？"
+  - type: input
+    id: rates
+    attributes:
+      label: "眼睛 / 嘴部 / 相机 / 扩展频率（Hz）"
+      description: "如果方便，也请提供发送频率和已经串流的时间。"
+  - type: textarea
+    id: steps
+    attributes:
+      label: "如何复现？"
+      description: "说明连接方式、串流软件、操作步骤和预期效果。"
