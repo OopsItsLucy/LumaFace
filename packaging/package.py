@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, os, re, shutil, stat, zipfile
 
 BASE_SHA = "fa49360a50825fb2043d95fd328f96640213a887f6bc8750e75272768ad2498b"
-VERSION = "1.0.0-beta.1"
+VERSION = "1.0.1-test.1"
 HERE = Path(__file__).resolve().parent
 
 
@@ -49,7 +49,7 @@ def pack_magisk(base, local, out, digest):
                 data = f"""id=picoet-enhance
 name=PicoET-Enhance - LumaFace Local
 version=2.9.0-luma.{VERSION}
-versionCode=40
+versionCode=41
 author=OopsItsLucy / PicoET-Enhance contributors
 description=PICO 4 Pro. Local LumaFace camera and native eye/face processing. Replaces PicoET-Enhance 2.9.0 LAN camera mode. Use only with the matching APK. Reboot after installation. Experimental.
 """
@@ -116,7 +116,7 @@ def pack_receiver(pc, out):
         ]:
             entry(z, name, (pc / name).read_bytes())
         entry(z, "UnifiedPicoModule.json", (HERE / "UnifiedPicoModule.json").read_bytes())
-        entry(z, "README.md", (HERE / "QUICKSTART.md").read_bytes())
+        entry(z, "README.md", (HERE / "RECEIVER.md").read_bytes())
         entry(
             z,
             "LUMAFACE-NOTICE.txt",
@@ -148,7 +148,10 @@ def main():
     opt.out.mkdir(exist_ok=True, parents=True)
     app = opt.out / f"LumaFace-{VERSION}.apk"
     magisk = opt.out / f"LumaFace-Magisk-{VERSION}.zip"
-    receiver = opt.out / f"LumaFace-VRCFT-{VERSION}.zip"
+    receiver_version = json.loads((opt.pc / "module.json").read_text())["Version"]
+    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", receiver_version):
+        raise ValueError("Invalid receiver version")
+    receiver = opt.out / f"LumaFace-VRCFT-{receiver_version}.zip"
     pack_magisk(opt.base, opt.local, magisk, digest)
     pack_receiver(opt.pc, receiver)
     shutil.copyfile(opt.apk, app)

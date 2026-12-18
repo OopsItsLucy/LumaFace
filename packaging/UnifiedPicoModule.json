@@ -3,6 +3,10 @@
   "Source": "Bridge",
   "DisableEyeTracking": false,
   "DisableFaceTracking": false,
+  "CombineFastTongueOut": true,
+  "EnhanceFastDiagonals": true,
+  "FastUpStartPercent": 5,
+  "FastUpFullPercent": 23,
   "Bridge": {
     "Transport": "Udp",
     "IP": null,

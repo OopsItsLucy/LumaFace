@@ -1,6 +1,6 @@
 {
   "ModuleId": "985624b6-9919-4f85-8b58-740c623de87e",
-  "Version": "0.6.1",
+  "Version": "0.6.5",
   "AuthorName": "OopsItsLucy / UnifiedPicoModule contributors",
   "ModuleName": "LumaFace · Unified PICO",
   "ModuleDescription": "On-headset PICO 4 Pro tracking for VRCFT. Augen, Gesicht, Zunge und Wangen direkt von der PICO. 支持眼动、面部、舌头和双侧脸颊。",

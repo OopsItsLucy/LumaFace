@@ -91,8 +91,10 @@
     <string name="lf_delete">删除</string>
     <string name="lf_erased">已删除快速配置</string>
     <string name="lf_model_license">阅读 DINOv3 许可协议</string>
-    <string name="lf_credit">LumaFace 1.0   ·   基于 Wolala 的 PicoEnhance</string>
+    <string name="lf_credit">LumaFace 1.0.1-test.1   ·   基于 Wolala 的 PicoEnhance</string>
     <string name="lf_movements">舌头和脸颊</string>
+    <string name="lf_pico_length">使用 PICO 原生伸舌幅度</string>
+    <string name="lf_pico_length_note">在快速配置中，PICO 测量伸舌幅度，个人配置负责方向、卷舌和脸颊。关闭后，伸舌幅度也由个人配置计算。</string>
     <string name="lf_gain">灵敏度</string>
     <string name="lf_smoothing">平滑</string>
     <string name="lf_filter_note">降低平滑度可加快响应，提高平滑度可减少细微抖动。</string>

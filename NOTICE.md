@@ -6,7 +6,7 @@ LumaFace is an independent community project by OopsItsLucy. The [MIT license](L
 
 ## Upstream projects
 
-Thanks to **WolalaQAQ** for the [PicoEnhance project family](https://github.com/WolalaQAQ/PicoEnhance), and to **thoricelli** and the other original contributors. These versions form the basis of Beta 1.
+Thanks to **WolalaQAQ** for the [PicoEnhance project family](https://github.com/WolalaQAQ/PicoEnhance), and to **thoricelli** and the other original contributors. The same upstream revisions underpin both Beta 1 and this preview.
 
 | Component | Origin | Included notices |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Thanks to **WolalaQAQ** for the [PicoEnhance project family](https://github.com/
 | Camera controller, IPC and system integration | [PicoET-Enhance v2.9.0](https://github.com/WolalaQAQ/PicoET-Enhance/tree/022fb076e1ccd7a1f22e3e87fc200e5bbba9b9e2) | [MIT](PicoET-Enhance/LICENSE) · [Notices](PicoET-Enhance/THIRD_PARTY_NOTICES.md) |
 | Receiver, mapping, settings and compatibility suite | [UnifiedPicoModule 0.6.0](https://github.com/WolalaQAQ/UnifiedPicoModule/tree/2f848b5d4b8182255d82857399b1b18e44aad85c) | [MIT](UnifiedPicoModule/LICENSE) · [Notices](UnifiedPicoModule/THIRD_PARTY_NOTICES.md) · [中文](UnifiedPicoModule/THIRD_PARTY_NOTICES_zh.md) |
 
-The Magisk archive is based on the [published 2.9.0 ZIP](https://github.com/WolalaQAQ/PicoET-Enhance/releases/tag/v2.9.0). The build uses selected upstream camera sources, replaces the controller and daemon, adds local app pairing, and retains the original injector, hook, vendor-file checks, settings panel, third-party notices and library licenses. The headset supplies its own PICO system libraries. The inherited `UPSTREAM.md` inside the ZIP documents the original project. For LumaFace installation use the bundled `README.md`.
+The Magisk archive is based on the [published 2.9.0 ZIP](https://github.com/WolalaQAQ/PicoET-Enhance/releases/tag/v2.9.0). The build uses selected upstream camera sources, replaces the controller and daemon, adds local app pairing, and retains the original injector, hook, vendor-file checks, settings panel, third-party notices and library licenses. The headset supplies its own PICO system libraries. The inherited `UPSTREAM.md` inside the ZIP documents the original project. For current LumaFace setup, follow the [project guide](README.md) and [Windows receiver notes](packaging/RECEIVER.md). The Magisk ZIP retains its original in-box guide so the tested archive stays byte-identical. Its PC receiver reference predates 0.6.5.
 
 ## Model and runtime
 
@@ -26,6 +26,6 @@ The Standard mode includes **[Wolala's pico_mouth50_lite_v2](https://huggingface
 
 ## Release verification
 
-The three binary hashes are attached to the [Beta 1 pre-release](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.0-beta.1). The APK's signing certificate SHA-256 fingerprint is `8e51b7eed41020e12f901ce46bcc98fc836a04d384c29b03af71345052afaee8`. This public fingerprint identifies the signing certificate. It differs from the per-file hash used by the local pairing check.
+Use `SHA256SUMS-1.0.1-test.1-PC-0.6.5.txt` for the [1.0.1-test.1 release](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.1). The [Beta 1 pre-release](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.0-beta.1) has separate checksums for its earlier binaries. The APK's signing certificate SHA-256 fingerprint is `8e51b7eed41020e12f901ce46bcc98fc836a04d384c29b03af71345052afaee8`. This public fingerprint identifies the signing certificate. It differs from the per-file hash used by the local pairing check.
 
 Screenshots are from an Android emulator. Calibration targets are shown with generated input. The public source, source archive and installable packages exclude personal calibration data, raw face recordings and signing keys.

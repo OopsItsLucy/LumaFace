@@ -8,7 +8,12 @@ body:
   - type: input
     id: versions
     attributes:
-      label: "PICO OS, LumaFace and VRCFT versions"
+      label: "PICO OS, LumaFace APK, receiver and VRCFT versions"
+  - type: input
+    id: route
+    attributes:
+      label: "Which route and tongue setting did you use?"
+      description: "Wi-Fi or USB, Fast profile or Standard, PICO tongue extension on, off or unavailable. Mention any custom response settings."
   - type: dropdown
     id: firmware
     attributes:

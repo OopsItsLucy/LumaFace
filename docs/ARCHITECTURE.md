@@ -55,9 +55,22 @@ The first four poses are negatives. The next eight cover left, right and bilater
 | 28 | uint32 | Ten channel validity bits, in the order below |
 | 32 | 10 × float32 | Finite weights in [0,1]. Disabled fields must be zero. |
 
-All 72 bytes use little-endian encoding. In order, the weights are `TongueOut`, `TongueLeft`, `TongueRight`, `TongueUp`, `TongueDown`, `CheekPuffLeft`, `CheekPuffRight`, `CheekSuckLeft`, `CheekSuckRight`, `TongueRoll`. Validity masks are 1023 for Standard, 127 for Fast and 639 for Fast with roll. A zero mask explicitly clears the extra result.
+All 72 bytes use little-endian encoding. In order, the weights are `TongueOut`, `TongueLeft`, `TongueRight`, `TongueUp`, `TongueDown`, `CheekPuffLeft`, `CheekPuffRight`, `CheekSuckLeft`, `CheekSuckRight`, `TongueRoll`. Standard sends validity mask 1023. Fast defaults to 126, or 638 with roll. Bit 0 is clear, so the receiver keeps PICO's native `TongueOut` from the current face frame. The unused LFM1 float at byte 32 must still be zero. A valid zero would override PICO and retract the tongue. The profile's extension estimate still gates its directional output. When the wearer disables **Use PICO tongue extension**, Fast sends 127 or 639 as in Beta 1. A zero mask explicitly clears the extra result.
 
 [HeadsetMouth](../UnifiedPicoModule/Protocol/HeadsetMouth.cs) rejects mismatched masks, epochs, replayed sensor IDs, malformed weights and stale input. The sender drops results at 180 ms. The receiver uses an estimated clock offset and a 200 ms freshness limit, and also requires a fresh native face. [The receiver](../UnifiedPicoModule/Sdk/UnifiedPicoTrackingModule.cs) applies valid weights only when it owns face tracking. When extras expire, native channels resume and extension-only directions are released. `Tongue.Enabled=false` disables the inherited PC Studio listener. The in-band LFM1 path remains enabled.
+
+### Receiver mapping for Fast profile
+
+The default headset switch **Use PICO tongue extension** keeps the original PICO value as the sole source of length. Turn the switch **off** for both length measurements. The original Beta 1 Fast profile already sends both. The Windows module never sees the camera image or trains a model. Two receiver options independently control how to map the measured values to the avatar. Edit the installed `UnifiedPicoModule.json` only with VRCFT closed and back up your settings before changing or replacing a module.
+
+- `CombineFastTongueOut` defaults to true. A smooth directional or roll weight rises from zero to one between 0.18 and 0.50. The output is the greater of native extension and the profile extension multiplied by that weight. A weak isolated profile response while speaking therefore has less influence. Disabling it restores the original profile overlay.
+- `EnhanceFastDiagonals` defaults to true. When lateral movement, vertical movement and extension are present, the weaker component is lifted toward a diagonal. Upward assistance increases smoothly from `FastUpStartPercent` (5) to `FastUpFullPercent` (23), independent of how far the jaw opens. The values are percentages of sensor input. Both numbers must be between 0 and 100 and at least five points apart. Out-of-range pairs reset to 5 and 23. Downward assistance retains the previous 7.5 to 22.5 percent ramp. Zero stays zero and output signs cannot flip. The function is stateless and cannot reconstruct an entirely absent vertical input. A calibration or fit change can require a different response. To restore the 0.6.3 behavior, set only this option to false.
+
+Both mappings require a fresh Fast frame with a valid extension field. They leave the Standard model, PICO-only mode, the native length switch, external MFR, missing data and channels owned by another receiver alone. They never hold the previous angle. See [the decoder](../UnifiedPicoModule/Protocol/HeadsetMouth.cs) and [the final SDK mapping](../UnifiedPicoModule/Sdk/UnifiedPicoTrackingModule.cs).
+
+### Recovering a restarted bridge
+
+Receiver 0.6.5 keeps the active peer pinned and retries a unicast discovery and subscription after two seconds without activity on a previously streaming split UDP connection. A fresh subscription drops the old epoch and clears the previous frame. The longer timeout still controls a change of peer. An intentional zero-mask pause, a live heartbeat, a legacy peer or TCP does not trigger this early retry. Two seconds is the retry threshold. The service and network must be ready for data to resume.
 
 ## Networking and trust
 

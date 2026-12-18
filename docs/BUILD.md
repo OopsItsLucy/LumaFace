@@ -2,7 +2,7 @@
 
 [English setup](../README.md) · [Deutsche Anleitung](../README.de.md) · [中文安装说明](../README.zh-CN.md) · [Architecture](ARCHITECTURE.md) · [Tests](TESTS.md)
 
-If you only want to play, use the [three prebuilt files](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.0-beta.1). Building is optional. These steps generate local files and do not install anything on your headset or your PC.
+This archive contains **PICO 1.0.1-test.1** and **VRCFT 0.6.5**. Only pair an APK with the Magisk ZIP made from the same signed APK. These steps build locally and do not install anything on your headset or computer.
 
 ## Toolchain
 
@@ -20,12 +20,9 @@ The tested environment was Apple Silicon, Python 3.12, JDK 17 and .NET SDK 10.0.
 
 ## Building the matched set
 
-Clone with Git. The checkout already contains the required camera source files. The helper uses absolute paths for signing. Set `ANDROID_HOME`, `JAVA_HOME` and put your JDK, Git, curl, Bash, Python and .NET on `PATH`.
+Extract the source archive and open its top-level directory. The checkout already contains the required camera source files. The helper uses absolute paths for signing. Set `ANDROID_HOME`, `JAVA_HOME` and put your JDK, Git, curl, Bash, Python and .NET on `PATH`.
 
 ```bash
-git clone https://github.com/OopsItsLucy/LumaFace.git
-cd LumaFace
-git switch --detach v1.0.0-beta.1
 python3 tools/build.py --help
 ```
 
@@ -53,7 +50,7 @@ python3 tools/build.py all --accept-dinov3
 unset BRIDGE_KEYSTORE_PASSWORD BRIDGE_KEY_PASSWORD
 ```
 
-Output is written to `dist/`. The helper checks the APK signature before hashing the APK and building the matching module. For a local consistency check run `(cd dist && shasum -a 256 -c SHA256SUMS.txt)` or use `sha256sum -c` on Linux. For Windows you can inspect a file with `Get-FileHash -Algorithm SHA256`.
+Output is written to `dist/`. The helper checks the APK signature before hashing the APK and building the matching module. The public release renames the three-file manifest to `SHA256SUMS-1.0.1-test.1-PC-0.6.5.txt`. For a local consistency check run `(cd dist && shasum -a 256 -c SHA256SUMS.txt)` or use `sha256sum -c` on Linux. For Windows you can inspect a file with `Get-FileHash -Algorithm SHA256`.
 
 **Never combine a locally rebuilt APK with the published Magisk ZIP.** The module checks the entire APK file. Signing, code changes and even build metadata change the digest. A different signing certificate also prevents an in-place Android update. Avoid uninstalling a working app without considering the loss of private calibration data.
 
@@ -80,6 +77,6 @@ The SDK checkout is under `.deps/vrcft5`. To reuse a clean checkout, set `VRCFT_
 - Edit [the local camera generator](../local-camera/controller.py) and [local camera core](../local-camera/local_core.cpp). Generated copies in `local-camera` are overwritten on the next build.
 - The [Android app](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe) uses package ID `dev.pico.lumaface` while keeping the original Java namespace for JNI. Localized UI strings are in `res/values`, `res/values-de` and `res/values-zh`.
 - The [C# decoder](../UnifiedPicoModule/Protocol/HeadsetMouth.cs) and [Android encoder](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/MouthMath.java) must agree on every byte. Extend the [protocol tests](../PicoFacialBridge/tests/LumaMathTest.java) and the [receiver tests](../UnifiedPicoModule/tools/TongueTests/Program.cs) together.
-- The Android version reads 1.0.0 with version code 100. The receiver has its own version 0.6.1 and the base Magisk module has its own version history. The three release filenames and SHA-256 list identify the beta set.
+- The Android version reads 1.0.1-test.1 with version code 101. The receiver has its own version 0.6.5 and the base Magisk module has its own version history. The three release filenames and SHA-256 list identify the test set.
 
 See [the test instructions](TESTS.md) for a disposable emulator and the exact host revisions used during verification.

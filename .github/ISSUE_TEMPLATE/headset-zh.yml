@@ -8,7 +8,12 @@ body:
   - type: input
     id: versions
     attributes:
-      label: "PICO OS、LumaFace 和 VRCFT 的版本"
+      label: "PICO OS、LumaFace APK、接收模块和 VRCFT 的版本"
+  - type: input
+    id: route
+    attributes:
+      label: "使用了哪种连接和伸舌设置？"
+      description: "无线网络或 USB、快速配置或标准模式、原生伸舌幅度开关是否开启或不存在，以及是否调整过增强参数。"
   - type: dropdown
     id: firmware
     attributes:

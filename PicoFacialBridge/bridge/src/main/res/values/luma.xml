@@ -91,8 +91,10 @@
     <string name="lf_delete">Delete</string>
     <string name="lf_erased">Fast profile deleted</string>
     <string name="lf_model_license">Read DINOv3 license</string>
-    <string name="lf_credit">LumaFace 1.0   ·   based on Wolala’s PicoEnhance</string>
+    <string name="lf_credit">LumaFace 1.0.1-test.1   ·   based on Wolala’s PicoEnhance</string>
     <string name="lf_movements">TONGUE AND CHEEKS</string>
+    <string name="lf_pico_length">Use PICO tongue extension</string>
+    <string name="lf_pico_length_note">In Fast profile, PICO controls how far the tongue sticks out. Your profile controls direction, roll and cheeks. Turn this off to use the profile for extension too.</string>
     <string name="lf_gain">Sensitivity</string>
     <string name="lf_smoothing">Smoothing</string>
     <string name="lf_filter_note">Less smoothing responds faster. More smoothing reduces small unintended movements.</string>

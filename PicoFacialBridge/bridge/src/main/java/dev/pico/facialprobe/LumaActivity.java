@@ -805,6 +805,9 @@ public final class LumaActivity extends Activity {
         ui.gap(left, 14);
         ui.text(left, getString(R.string.lf_credit), 12, SUB, false);
         ui.label(right, getString(R.string.lf_movements));
+        toggle(right, getString(R.string.lf_pico_length), LocalMouth.PICO_LENGTH, true, 0);
+        ui.text(right, getString(R.string.lf_pico_length_note), 13, MUTED, false);
+        ui.line(right);
         ui.gap(right, 15);
         slider(right, getString(R.string.lf_gain), LocalMouth.GAIN, 60, 200, 5, 110, " %");
         slider(right, getString(R.string.lf_smoothing), LocalMouth.SMOOTH, 0, 80, 5, 25, " ms");
@@ -823,6 +826,7 @@ public final class LumaActivity extends Activity {
                             .remove(LocalMouth.FLIP)
                             .remove(LocalMouth.GAIN)
                             .remove(LocalMouth.SMOOTH)
+                            .remove(LocalMouth.PICO_LENGTH)
                             .apply();
                     draw();
                 });

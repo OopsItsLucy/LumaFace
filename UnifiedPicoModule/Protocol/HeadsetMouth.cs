@@ -58,6 +58,75 @@ public sealed record HeadsetMouth(ulong Sensor, double ClockOffset, double Deadl
         return true;
     }
 
+    public static bool IsFastWithLength(TongueView? view)
+    {
+        if (view is not { Override: true, MouthMode: true, Status: "LumaFace",
+                Mouth: { State: MouthState.Fresh } packet }) return false;
+        const ulong fast = 127UL << (int)MouthChannel.TongueOut;
+        const ulong roll = 1UL << (int)MouthChannel.TongueRoll;
+        return packet.ValidMask == fast || packet.ValidMask == (fast | roll);
+    }
+
+    private static float Smooth(float value, float start, float end)
+    {
+        float t = Math.Clamp((value - start) / (end - start), 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
+    /// <summary>
+    /// Fit a symmetric two-axis response to the Fast profile, using only live headset
+    /// weights. A clear lateral motion, extension and a signed vertical observation are
+    /// all required. A zero axis stays zero. No memory of a previous direction is kept.
+    ///
+    /// Small vertical signals were over-amplified in 0.6.4, particularly when closing
+    /// the jaw. A fixed, configurable range makes the same diagonal behave consistently
+    /// while the jaw moves. Below the threshold the original signal passes unchanged.
+    /// </summary>
+    public static (float X, float Y) BalanceAxes(float x, float y, float length,
+        int upStartPercent = 5, int upFullPercent = 23)
+    {
+        if (!float.IsFinite(x) || !float.IsFinite(y)) return (0f, 0f);
+        if (!float.IsFinite(length)) return (x, y);
+        if (upStartPercent is < 0 or > 95 || upFullPercent is < 5 or > 100 ||
+            upFullPercent - upStartPercent < 5) return (x, y);
+        float ax = Math.Abs(x), ay = Math.Abs(y);
+        float lateral = Smooth(ax, .22f, .43f);
+        float extended = Smooth(length, .29f, .56f);
+        if (lateral == 0f || extended == 0f || ay == 0f) return (x, y);
+        float vertical = y > 0
+            ? Smooth(ay, upStartPercent / 100f, upFullPercent / 100f)
+            : Smooth(ay, .075f, .225f);
+        float mix = lateral * extended * vertical;
+        if (mix == 0f) return (x, y);
+        // Keep the dominant axis and raise the weaker one progressively toward a
+        // diagonal. Do not normalize to a unit circle: the avatar uses separate axes.
+        float target = Math.Clamp(.94f * Math.Max(ax, ay), .80f, .94f);
+        ax += Math.Max(0, target - ax) * mix;
+        ay += Math.Max(0, target - ay) * mix;
+        return (MathF.CopySign(ax, x), MathF.CopySign(ay, y));
+    }
+
+    /// <summary>
+    /// PICO recognises a straight tongue well but can lose the tip when it points sideways.
+    /// Both measurements come from the headset. Use the stronger one only during a clear
+    /// direction or roll. A small direction while talking must not push the tongue out.
+    /// Stateless by design: closing the mouth or losing either stream releases the assist.
+    /// </summary>
+    public static float? FastExtension(TongueView? view, float native)
+    {
+        if (!IsFastWithLength(view) || !float.IsFinite(native)) return null;
+        var packet = view!.Mouth!;
+        float x = Math.Abs(packet[MouthChannel.TongueLeft] - packet[MouthChannel.TongueRight]);
+        float y = Math.Abs(packet[MouthChannel.TongueUp] - packet[MouthChannel.TongueDown]);
+        float signal = Math.Max(Math.Max(x, y), packet.Has(MouthChannel.TongueRoll) ?
+            packet[MouthChannel.TongueRoll] : 0f);
+        // Fade in the measured profile extension between weak and deliberate movements.
+        // Never exceed either measurement's maximum or carry a previous pose forward.
+        float t = Math.Clamp((signal - .18f) / .32f, 0f, 1f);
+        float profile = packet[MouthChannel.TongueOut] * (t * t * (3f - 2f * t));
+        return Math.Clamp(Math.Max(native, profile), 0f, 1f);
+    }
+
     // Even a fresh extension needs a fresh native face. This prevents a floating
     // tongue or a frozen cheek after tracking loss.
     public static TongueView? Live(SourceSnapshot? source, double now)

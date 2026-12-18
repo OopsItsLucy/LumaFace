@@ -91,8 +91,10 @@
     <string name="lf_delete">Löschen</string>
     <string name="lf_erased">Schnellprofil gelöscht</string>
     <string name="lf_model_license">DINOv3-Lizenz lesen</string>
-    <string name="lf_credit">LumaFace 1.0   ·   auf Basis von Wolalas PicoEnhance</string>
+    <string name="lf_credit">LumaFace 1.0.1-test.1   ·   auf Basis von Wolalas PicoEnhance</string>
     <string name="lf_movements">ZUNGE UND WANGEN</string>
+    <string name="lf_pico_length">Zungenlänge von PICO</string>
+    <string name="lf_pico_length_note">Im Schnellprofil misst PICO, wie weit du die Zunge herausstreckst. Richtung, Einrollen und Wangen kommen aus deinem Profil. Ausgeschaltet übernimmt das Profil auch die Länge.</string>
     <string name="lf_gain">Empfindlichkeit</string>
     <string name="lf_smoothing">Glättung</string>
     <string name="lf_filter_note">Weniger Glättung reagiert schneller. Mehr Glättung beruhigt kleine Bewegungen.</string>

@@ -8,7 +8,12 @@ body:
   - type: input
     id: versions
     attributes:
-      label: "Versionen von PICO OS, LumaFace und VRCFT"
+      label: "Versionen von PICO OS, LumaFace-APK, Empfänger und VRCFT"
+  - type: input
+    id: route
+    attributes:
+      label: "Welche Verbindung und welche Zungeneinstellung hast du verwendet?"
+      description: "WLAN oder USB, Schnellprofil oder Standard, Zungenlänge von PICO an, aus oder nicht vorhanden. Erwähne eigene Änderungen an der Verstärkung."
   - type: dropdown
     id: firmware
     attributes:

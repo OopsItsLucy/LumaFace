@@ -1,13 +1,24 @@
 ![LumaFace · PICO 4 Pro to VRCFaceTracking](docs/images/lumaface.svg)
 
-**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; [Download Beta 1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.0-beta.1) · [Test report](docs/TESTS.md) · [Build guide](docs/BUILD.md)
+**English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; **[Download 1.0.1-test.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.1)** · [Test report](docs/TESTS.md) · [Build guide](docs/BUILD.md)
 
 # LumaFace for PICO 4 Pro
 
 Puff out one cheek, switch sides, then stick your tongue out diagonally. LumaFace uses the PICO mouth camera to estimate these expressions on the headset. It sends tracking values for your eyes, face, tongue and cheeks directly to a VRCFaceTracking module. Your PC runs your usual PCVR stream and VRCFT. No PC Studio or desktop training tool is required.
 
-> **Experimental pre-release**<br>
-> The [PicoET base](https://github.com/WolalaQAQ/PicoET-Enhance/tree/v2.9.0) targets **PICO OS 5.13.7**. The build has **no physical headset validation on 5.13.8S**. Run the firmware check first. Sustained 90 Hz while streaming is a target. Real-world direction accuracy and independent cheek recognition still need wearer testing.
+## Already using LumaFace? Update only the Windows receiver
+
+Keep the working APK and Magisk module together on your PICO. **The tongue fix needs only the new Windows ZIP.** It works with both the original Beta 1 pair and the 1.0.1-test.1 pair.
+
+1. Back up your receiver settings. Import **LumaFace-VRCFT-0.6.5.zip** intact in VRCFaceTracking. Quit VRCFT from the system tray and reopen it. Check for **LumaFace · Unified PICO 0.6.5**.
+2. Select **Fast profile**. In the new APK, turn off **Settings → Tongue and cheeks → Use PICO tongue extension** so the receiver gets both measurements. Beta 1 already sends both. Keep your saved calibration. For Wi-Fi, leave **USB only** off.
+3. In a mirror, stick your tongue straight out, move slowly to the upper right and then relax. Check that the tongue extends, tilts and retracts. Try a horizontal movement to check for unwanted lift.
+
+The headset runs the camera model. The VRCFT module combines two numeric extension measurements when the tongue points away from centre or rolls. During a diagonal, upward input up to 5% passes through unchanged. Assistance increases gradually to 23%, independently of jaw opening. [Adjust the response or turn it off](packaging/RECEIVER.md).
+
+**New installation?** The three install files are listed below. Use the exact APK and Magisk pair from this release. The text inside the Magisk ZIP predates the new Windows module. Follow this guide for the PC and use **0.6.5**.
+
+**Before installing on the headset** · The PicoET base targets 5.13.7. Both library checks passed on one headset reporting 5.13.8. This does not establish support across builds. One restart during testing left a black screen. A power-button restart restored Android and the tracking service required a separate restart. The cause of the black screen remains unknown. Keep the original module available and run the firmware check first. [Test report](docs/TESTS.md)
 
 ![Home screen in English with firmware check, model selection and live expression preview](docs/images/home-en.png)
 
@@ -15,12 +26,12 @@ Puff out one cheek, switch sides, then stick your tongue out diagonally. LumaFac
 
 You need a rooted **PICO 4 Pro** with Magisk, a Windows PC running **VRCFaceTracking 5.4.5 or 6**, and an avatar that supports each direction you want to use.
 
-| Download | Where it goes |
+| Test package | Where it goes |
 | --- | --- |
-| [1 · Headset APK](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.0-beta.1/LumaFace-1.0.0-beta.1.apk) | Install on the PICO. Check firmware before replacing your existing module. |
-| [2 · Magisk ZIP](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.0-beta.1/LumaFace-Magisk-1.0.0-beta.1.zip) | Update PicoET-Enhance. The module checks the exact APK before passing camera frames. |
-| [3 · VRCFT ZIP](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.0-beta.1/LumaFace-VRCFT-1.0.0-beta.1.zip) | Import the intact archive in VRCFaceTracking. |
-| [SHA-256 checksums](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.0-beta.1/SHA256SUMS.txt) | Check all three downloads. |
+| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-1.0.1-test.1.apk) | Install on the PICO. Check firmware before replacing your existing module. |
+| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-Magisk-1.0.1-test.1.zip) | Update PicoET-Enhance. The module checks the exact APK before passing camera frames. |
+| [`LumaFace-VRCFT-0.6.5.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip) | Import the intact archive in VRCFaceTracking. |
+| [`SHA256SUMS-1.0.1-test.1-PC-0.6.5.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/SHA256SUMS-1.0.1-test.1-PC-0.6.5.txt) | Check all three downloads. |
 
 ## Install
 
@@ -30,7 +41,7 @@ Back up your current Magisk ZIP and VRCFT configuration. Turn off LAN camera bro
 
 | Message | Next step |
 | --- | --- |
-| **PICO files match** | Both libraries match the supported base. You can proceed to step 2. Device behaviour is still unverified. |
+| **PICO files match** | Both libraries match the supported base. Step 2 is required only for headset setup. |
 | **Firmware mismatch** | Stop. Keep your working module. Do not install the LumaFace Magisk ZIP. |
 | **Unable to verify** | The app could not read one or both libraries. The Magisk installer checks both again as root. Proceed only if it accepts both. Never bypass these checks. |
 
@@ -72,6 +83,8 @@ Choose **Set up fast profile → Calibrate**. Wear the headset in your usual pos
 
 ## Check the result
 
+**One PICO 4 Pro over USB** · The Fast profile averaged 88.3 new local mouth results per second over 140 seconds. Standard averaged 9.6 over 60 seconds. A two-second Fast sample dropped to 12.5. [Setup and test limits](docs/TESTS.md)
+
 The bars show your cheeks and the dot follows your tongue. Compare the preview, the VRCFT values and finally your avatar. In Settings you can flip cheeks, horizontal tongue movement and vertical tongue movement separately.
 
 | Indicator | What it counts |
@@ -82,6 +95,8 @@ The bars show your cheeks and the dot follows your tongue. Compare the preview, 
 | Extra | New model predictions. The line below shows the rate sent to VRCFT. |
 
 Recheck after a few minutes of PCVR streaming. VRCFT and VRChat have their own update rates. Sending 90 samples in one second does not guarantee 90 visible avatar updates.
+
+One wearer tested straight and diagonal extension in VRChat. The tongue stayed out to the side after combining the two measurements. The amount of upward movement depends on the calibration and avatar.
 
 <details>
 <summary><strong>Troubleshooting</strong></summary>
@@ -96,6 +111,8 @@ Recheck after a few minutes of PCVR streaming. VRCFT and VRChat have their own u
 </details>
 
 ## Privacy and rollback
+
+**Only changed the PC?** Restore your previous receiver ZIP and saved configuration, then restart VRCFT. Leave the headset alone. If needed, use the [original Beta 1 release](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.0-beta.1).
 
 Raw mouth frames stay on the headset. The fast profile stores derived features and coefficients in private app storage. Delete them from Settings. Tracking values on the LAN are unencrypted and unauthenticated. Use a trusted network.
 

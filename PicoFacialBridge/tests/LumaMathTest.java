@@ -157,6 +157,32 @@ public final class LumaMathTest {
                 "stale smoothing state");
     }
 
+    /** The receiver must retain native extension even when all other channels are valid. */
+    private static void nativeLength() {
+        MouthMath.Frame frame = new MouthMath.Frame();
+        frame.copy = frame.sensor = now;
+        float[] values = FastProfile.label(12);
+        values[5] = .9f;
+        values[9] = .7f;
+        for (int valid : new int[]{127, 639}) {
+            MouthMath.Result original = new MouthMath.Result(frame, valid, values);
+            MouthMath.Result mixed = original.keepPicoLength(frame, .86f);
+            check(original.values[0] == 1 && original.valid == valid, "mutated profile result");
+            check(mixed.values[0] == .86f, "native length preview");
+            for (int mask : new int[]{2, 3}) {
+                ByteBuffer b = ByteBuffer.wrap(mixed.wire(now, 77, mask)).order(ByteOrder.LITTLE_ENDIAN);
+                check(b.getInt(28) == valid - 1 && b.getFloat(32) == 0, "native length overwritten");
+                check(b.getFloat(36) == .8f && b.getFloat(44) == .8f, "diagonal lost");
+                check(b.getFloat(52) == .9f && b.getFloat(56) == 0, "cheeks not independent");
+                check(b.getFloat(68) == (valid == 639 ? .7f : 0), "optional roll lost");
+            }
+            check(original.keepPicoLength(frame, Float.NaN).values[0] == 0, "invalid preview");
+            check(original.keepPicoLength(frame, 2).values[0] == 1, "preview clamp");
+        }
+        MouthMath.Result lost = new MouthMath.Result(frame, 0, new float[10]);
+        check(lost.keepPicoLength(frame, .92f).valid == 0, "released result reactivated");
+    }
+
     private static void protocol() {
         MouthMath.Frame f = new MouthMath.Frame();
         ByteBuffer h = ByteBuffer.allocate(48).order(ByteOrder.LITTLE_ENDIAN);
@@ -203,6 +229,7 @@ public final class LumaMathTest {
     public static void main(String[] args) throws Exception {
         calibration();
         filters();
+        nativeLength();
         protocol();
         System.out.println(
                 "PASS: " + assertions + " LumaFace pose, filter and transport assertions");

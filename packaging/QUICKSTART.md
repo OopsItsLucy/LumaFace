@@ -1,3 +1,11 @@
+## 1.0.1-test.1 · PICO 4 Pro
+
+**DE** · Diese Testversion benötigt die APK und die Magisk-ZIP 1.0.1-test.1 zusammen. Am PC bleibt das Modul 1.0.0-beta.1. Beim Schnellprofil übernimmt PICO standardmäßig die Zungenlänge. Unter Einstellungen kannst du „Zungenlänge von PICO“ ausschalten, um das Verhalten der ersten Beta zu testen. Das gespeicherte Profil bleibt erhalten.
+
+**EN** · Use the matching 1.0.1-test.1 APK and Magisk ZIP together. Keep the 1.0.0-beta.1 VRCFT module on Windows. The Fast profile uses native PICO tongue extension by default. Switch off “Use PICO tongue extension” in Settings for the original behavior. Your existing profile stays on the headset.
+
+**简体中文** · 请将 1.0.1-test.1 APK 与同版本 Magisk 模块配对使用。电脑端继续使用 1.0.0-beta.1 的 VRCFT 模块。快速配置默认使用 PICO 原生伸舌幅度。若需要恢复原来的算法，在设置中关闭“使用 PICO 原生伸舌幅度”。现有配置会保留。
+
 # LumaFace 1.0 · experimental beta
 
 **PICO 4 Pro · Magisk · VRCFaceTracking 5.4.5 / 6**  

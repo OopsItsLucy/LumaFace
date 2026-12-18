@@ -27,6 +27,7 @@ final class LocalMouth implements AutoCloseable {
             CONSENT = "lf_mouth50_v2_terms",
             GAIN = "lf_gain",
             FLIP = "lf_flip",
+            PICO_LENGTH = "lf_pico_length",
             SMOOTH = "lf_smooth";
     static final int BASE = 0, MODEL = 1, FAST = 2;
     static volatile LocalMouth live;
@@ -54,6 +55,7 @@ final class LocalMouth implements AutoCloseable {
     private long deliveredSensor, deliveredEpoch;
     private volatile FastProfile profile;
     private volatile int flip, smooth, gain;
+    private volatile boolean picoLength;
     private volatile long generation;
     private volatile long streamNumber;
     private final SharedPreferences.OnSharedPreferenceChangeListener prefsChanged =
@@ -100,7 +102,9 @@ final class LocalMouth implements AutoCloseable {
         flip = prefs.getInt(FLIP, 0);
         smooth = prefs.getInt(SMOOTH, 25);
         gain = prefs.getInt(GAIN, 110);
-        if (wanted != mode) {
+        boolean usePico = prefs.getBoolean(PICO_LENGTH, true);
+        if (wanted != mode || usePico != picoLength) {
+            picoLength = usePico;
             mode = wanted;
             latest = null;
             modelError = 0;
@@ -495,16 +499,24 @@ final class LocalMouth implements AutoCloseable {
                         continue;
                     }
                     modelError = 0;
-                    latest =
+                    float nativeOut = nativeValue(51);
+                    boolean preserveOut = mode == FAST && picoLength;
+                    MouthMath.Result result =
                             filter.process(
                                     f,
                                     valid,
                                     raw,
-                                    nativeValue(51),
+                                    nativeOut,
                                     nativeValue(43),
                                     gain * .01f,
                                     flip,
                                     smooth);
+                    if (preserveOut) result = result.keepPicoLength(f, nativeOut);
+                    // A settings change must not let an old frame reclaim TongueOut.
+                    synchronized (this) {
+                        if (gen != generation || !wanted() || f.streamNumber != streamNumber) continue;
+                        latest = result;
+                    }
                     computed.mark(now, f.sensor);
                 } catch (Exception | LinkageError e) {
                     modelError = R.string.lf_unavailable;

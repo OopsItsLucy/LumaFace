@@ -22,6 +22,8 @@ internal static partial class Program
     private static void NativeTests()
     {
         Run("native-lumaface-eye-jaw-split-puff-diagonal-roll",NativeLuma);
+        Run("native-lumaface-fast-profile-extension-straight-and-diagonals", NativeFastLength);
+        Run("native-lumaface-diagonal-curve-straight-and-four-corners",NativeDiagonal);
         Run("native-official-key-order-and-quantization", NativeKeyOrder);
         Run("native-module-eye-directions-and-single-blinks", NativeEyes);
         Run("native-pico-brows-mouth-and-postprocessing", NativeProcessing);
@@ -167,6 +169,77 @@ internal static partial class Program
             Bytes(session.Emit(),Expected((5,.40f),(8,.79f),(32,.03f),(33,.94f),(34,.24f),(36,.62f),
                 (86,.97f),(87,.84f),(90,.72f),(91,.62f)),"LumaFace side-specific compartments and native eye/jaw");
         } finally {module.Teardown();}
+    }
+
+    // Exercise both tongue streams through the actual VRCFT 6 binary serializer. These
+    // are synthetic vectors based on the range observed while streaming. Do not retain
+    // images or a user's calibration in the test fixture.
+    private static void NativeFastLength()
+    {
+        foreach (var (native, measured, right, up, expected, valid) in new[] {
+            (.94f, .56f, 0f, 0f, .94f, 127),
+            (0f, .85f, .76f, .45f, .85f, 639),
+            (.85f, .55f, .41f, .20f, .85f, 639),
+            (0f, .14f, .06f, .05f, 0f, 127),
+            (0f, 0f, 0f, 0f, 0f, 639),
+            (.74f, 0f, .98f, .54f, .74f, 638)
+        })
+        {
+            ResetData(); using var session = new NativeSession();
+            var wire = new byte[72];
+            "LFM1"u8.CopyTo(wire);
+            BinaryPrimitives.WriteInt32LittleEndian(wire.AsSpan(4),3);
+            BinaryPrimitives.WriteUInt64LittleEndian(wire.AsSpan(8),73);
+            BinaryPrimitives.WriteUInt64LittleEndian(wire.AsSpan(16),1_000_000_000);
+            BinaryPrimitives.WriteInt32LittleEndian(wire.AsSpan(28),valid);
+            float[] vals={measured,0f,right,up,0f,.84f,.04f,0f,0f,0f};
+            for(int i=0;i<10;i++) BinaryPrimitives.WriteSingleLittleEndian(wire.AsSpan(32+4*i),vals[i]);
+            var now=MonotonicClock.Now;
+            Check(UnifiedPicoModule.Protocol.HeadsetMouth.TryRead(wire,73,3,now,null,out var packet),"Fast LFM1");
+            var source = new SnapshotSource(Snapshot(Face(now, values:[
+                (PicoShape.JawOpen,.44f),(PicoShape.TongueOut,native)])) with {DeviceMouth=packet});
+            var module=ActiveModule(new() { EnhanceFastDiagonals=false },true,true,source);
+            try {
+                module.Update();
+                Bytes(session.Emit(),Expected((32,.04f),(33,.84f),(36,.44f),(86,expected),(87,up),(89,right)),
+                    $"Fast OSC {native}/{measured}, mask {valid}");
+            } finally {module.Teardown();}
+        }
+    }
+
+    private static void NativeDiagonal()
+    {
+        // Check the final OSC bytes through the real host, including the two opposite
+        // channels that must remain zero and unchanged jaw, cheek and extension.
+        foreach (var (x,y,jaw,desiredX,desiredY) in new[] {
+            (.55f,-.03f,.09f,.55f,-.03f), (-.80f,0f,.15f,-.80f,0f),
+            (0f,.80f,.05f,0f,.80f), (0f,0f,0f,0f,0f),
+            (-.5f,.05f,.03f,-.5f,.05f), (-.5f,.05f,.6f,-.5f,.05f),
+            (-.5f,.14f,.03f,-.65f,.47f), (-.5f,.14f,.6f,-.65f,.47f),
+            (-.5f,.23f,.03f,-.80f,.80f), (.95f,.25f,.07f,.95f,.893f),
+            (-.5f,-.25f,.45f,-.80f,-.80f), (.5f,-.25f,.4f,.80f,-.80f)
+        })
+        {
+            ResetData(); using var session = new NativeSession();
+            var wire = new byte[72]; "LFM1"u8.CopyTo(wire);
+            BinaryPrimitives.WriteInt32LittleEndian(wire.AsSpan(4),3);
+            BinaryPrimitives.WriteUInt64LittleEndian(wire.AsSpan(8),73);
+            BinaryPrimitives.WriteUInt64LittleEndian(wire.AsSpan(16),1_000_000_000);
+            BinaryPrimitives.WriteInt32LittleEndian(wire.AsSpan(28),639);
+            float[] vals={.85f,Math.Max(0,-x),Math.Max(0,x),Math.Max(0,y),Math.Max(0,-y),.68f,.08f};
+            for(int i=0;i<vals.Length;i++)BinaryPrimitives.WriteSingleLittleEndian(wire.AsSpan(32+4*i),vals[i]);
+            var now=MonotonicClock.Now;
+            Check(UnifiedPicoModule.Protocol.HeadsetMouth.TryRead(wire,73,3,now,null,out var packet),"Fast LFM1");
+            var source = new SnapshotSource(Snapshot(Face(now, values:[
+                (PicoShape.JawOpen,jaw),(PicoShape.TongueOut,.85f)])) with {DeviceMouth=packet});
+            var module=ActiveModule(new(),true,true,source);
+            try {
+                module.Update();
+                Bytes(session.Emit(),Expected((32,.08f),(33,.68f),(36,jaw),(86,.85f),
+                    (87,Math.Max(0,desiredY)),(88,Math.Max(0,-desiredY)),
+                    (89,Math.Max(0,desiredX)),(90,Math.Max(0,-desiredX))),$"Diagonal {x}/{y}");
+            } finally {module.Teardown();}
+        }
     }
 
     private static void NativeEyes()

@@ -69,6 +69,101 @@ byte[] Lfm(ulong sensor=1_000_000_000,ulong epoch=1,int mask=3,int valid=1023,bo
         BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(32+4*i),vals[i]);
     return b;
 }
+Test("LFM1_Fast_combines_measured_extension_without_latching_or_changing_other_modes",()=>{
+    var module=Module(); Sentinel();
+    Get<ModuleConfig>(module,"config")!.EnhanceFastDiagonals=false;
+    TongueView Pose(int valid,float length,float x,float y,float roll=0) {
+        var b=Lfm(valid:valid);
+        float[] values={length,Math.Max(0,-x),Math.Max(0,x),Math.Max(0,y),Math.Max(0,-y)};
+        for(int i=0;i<5;i++) if((valid & (1<<i))!=0)
+            BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(32+i*4),values[i]);
+        if((valid&512)!=0) BinaryPrimitives.WriteSingleLittleEndian(b.AsSpan(68),roll);
+        Check(HeadsetMouth.TryRead(b,1,3,200,null,out var frame)); return frame!.View!;
+    }
+    void Verify(float native,TongueView view,float expected) {
+        Call(module,"WriteWithTongue",Output(native),view);
+        Near(Weight(UnifiedExpressions.TongueOut),expected);
+        Near(Weight(UnifiedExpressions.JawOpen),.23f);
+        Near(Weight(UnifiedExpressions.CheekPuffLeft),.95f);
+        Near(Weight(UnifiedExpressions.CheekPuffRight),.02f);
+    }
+    foreach(int valid in new[]{127,639}) {
+        Verify(.94f,Pose(valid,.56f,0,0),.94f);
+        Verify(0f,Pose(valid,.84f,.92f,.57f),.84f);
+        Near(Weight(UnifiedExpressions.TongueRight),.92f);
+        Near(Weight(UnifiedExpressions.TongueUp),.57f);
+        Verify(.85f,Pose(valid,.43f,-.41f,-.20f),.85f);
+        Verify(.1f,Pose(valid,.8f,-.34f,0),.4f);
+        Verify(0f,Pose(valid,.13f,.08f,-.10f),0f);
+        Verify(0f,Pose(valid,0f,.9f,.6f),0f);
+        Verify(0f,Pose(valid,.82f,0,.81f),.82f);
+        Verify(.03f,Pose(valid,0,0,0),.03f);
+        Verify(.29f,Pose(valid-1,0,.91f,.64f),.29f);
+    }
+    Verify(.04f,Pose(639,.81f,0,0,.93f),.81f);
+    Verify(.88f,Pose(1023,.37f,.91f,.45f),.37f);
+    Verify(.86f,Pose(127,.24f,.91f,.57f) with {Status="external"},.24f);
+    Verify(0f,Pose(639,.87f,.95f,.67f),.87f);
+    Call(module,"Write",Output(.04f));
+    Near(Weight(UnifiedExpressions.TongueOut),.04f);
+    Near(Weight(UnifiedExpressions.TongueRight),0f);
+    Near(Weight(UnifiedExpressions.TongueUp),0f);
+    Get<ModuleConfig>(module,"config")!.CombineFastTongueOut=false;
+    Verify(.92f,Pose(639,.36f,.91f,.58f),.36f);
+    var eyes=Module(ownsFace:false); Sentinel();
+    Call(eyes,"WriteWithTongue",Output(.9f),Pose(127,.99f,1,0));
+    Near(Weight(UnifiedExpressions.TongueOut),.731f);
+});
+Test("LFM1_diagonal_curve_keeps_axes_signed_bounded_and_independent",()=>{
+    foreach(float x in new[]{-1f,-.79f,-.5f,-.2f,0f,.2f,.5f,.79f,1f})
+    foreach(float y in new[]{-1f,-.4f,-.07f,0f,.005f,.04f,.25f,.6f,1f})
+    foreach(var (start, full) in new[]{(5,23),(2,17),(12,34)})
+    foreach(float length in new[]{0f,.2f,.52f,1f}) {
+        var (a,b)=HeadsetMouth.BalanceAxes(x,y,length,start,full);
+        Check(float.IsFinite(a) && float.IsFinite(b) && Math.Abs(a)<=1 && Math.Abs(b)<=1);
+        Check(Math.Sign(a)==Math.Sign(x) && Math.Sign(b)==Math.Sign(y));
+        Check(Math.Abs(a)>=Math.Abs(x) && Math.Abs(b)>=Math.Abs(y));
+        if(x==0 || y==0 || Math.Abs(x)<=.22f || length<=.29f || (y>=-.075f && y<=.005f)) {
+            Near(a,x); Near(b,y);
+        }
+    }
+    var horizontal=HeadsetMouth.BalanceAxes(.55f,-.03f,.65f);
+    Near(horizontal.X,.55f); Near(horizontal.Y,-.03f);
+    var upLeft=HeadsetMouth.BalanceAxes(-.50f,.25f,.67f);
+    Near(upLeft.X,-.80f); Near(upLeft.Y,.80f);
+    var upRight=HeadsetMouth.BalanceAxes(.95f,.25f,.95f);
+    Near(upRight.X,.95f); Near(upRight.Y,.893f);
+    var downLeft=HeadsetMouth.BalanceAxes(-.50f,-.25f,.85f);
+    Near(downLeft.X,-.80f); Near(downLeft.Y,-.80f);
+    var neutral=HeadsetMouth.BalanceAxes(0,0,0);
+    Near(neutral.X,0); Near(neutral.Y,0);
+});
+Test("LFM1_upward_start_range_limits_and_monotonic_response",()=>{
+    var light=HeadsetMouth.BalanceAxes(-.5f,.05f,.67f);
+    Near(light.X,-.5f); Near(light.Y,.05f);
+    var medium=HeadsetMouth.BalanceAxes(-.5f,.14f,.67f);
+    Near(medium.X,-.65f); Near(medium.Y,.47f);
+    var full=HeadsetMouth.BalanceAxes(-.5f,.23f,.67f);
+    Near(full.X,-.8f); Near(full.Y,.8f);
+    foreach(var (start,end) in new[]{(0,5),(5,23),(12,40),(95,100)}) {
+        float previous=0;
+        for(int i=0;i<=1000;i++) {
+            float y=i/1000f;
+            var a=HeadsetMouth.BalanceAxes(-.85f,y,.97f,start,end);
+            var b=HeadsetMouth.BalanceAxes(.85f,y,.97f,start,end);
+            Near(a.X,-b.X); Near(a.Y,b.Y);
+            Check(a.Y+.00001f>=previous);
+            if(y<=start/100f) Near(a.Y,y);
+            previous=a.Y;
+        }
+    }
+    foreach(var (start,end) in new[]{(5,5),(-1,15),(60,101),(6,9),(30,12),(int.MinValue,int.MaxValue)}) {
+        var config=ConfigValidator.Validate(new ModuleConfig{FastUpStartPercent=start,FastUpFullPercent=end},_=>{});
+        Check(config.FastUpStartPercent==5 && config.FastUpFullPercent==23);
+    }
+    var custom=ConfigValidator.Validate(new ModuleConfig{FastUpStartPercent=12,FastUpFullPercent=32},_=>{});
+    Check(custom.FastUpStartPercent==12 && custom.FastUpFullPercent==32);
+});
 Test("LFM1_parser_epochs_masks_bad_numbers_stale_and_replay",()=>{
     var b=Lfm();
     Check(HeadsetMouth.TryRead(b,1,3,200,null,out var first));
@@ -104,6 +199,8 @@ if(Environment.GetEnvironmentVariable("LUMA_REPLAY") is {} replay) {
             UnifiedExpressions.CheekPuffLeft,UnifiedExpressions.CheekPuffRight,UnifiedExpressions.CheekSuckLeft,
             UnifiedExpressions.CheekSuckRight,UnifiedExpressions.TongueRoll};
         var module=Module();Sentinel();
+        // This fixture checks the raw wire mapping separately from the optional display curve.
+        Get<ModuleConfig>(module,"config")!.EnhanceFastDiagonals=false;
         for(int mode=0;mode<2;mode++) {
             var bytes=File.ReadAllBytes(Path.Combine(replay,$"wire{mode}.bin"));
             Check(bytes.Length>72*15 && bytes.Length%72==0);
@@ -117,8 +214,13 @@ if(Environment.GetEnvironmentVariable("LUMA_REPLAY") is {} replay) {
                 Check(HeadsetMouth.TryRead(data,73,3,now,previous,out var r) && r?.View !=null,$"mode={mode} i={i}");
                 Call(module,"WriteWithTongue",Output(.15f),r!.View!);
                 Near(Weight(UnifiedExpressions.JawOpen),.23f);
-                for(int j=0;j<10;j++) if((valid&(1<<j))!=0)
-                    Near(Weight(expressions[j]),BinaryPrimitives.ReadSingleLittleEndian(data[(32+4*j)..]));
+                for(int j=0;j<10;j++) if((valid&(1<<j))!=0) {
+                    var requested=BinaryPrimitives.ReadSingleLittleEndian(data[(32+4*j)..]);
+                    if(j==0 && valid is 127 or 639) {
+                        var sent=Weight(expressions[j]);
+                        Check(sent>=.15f && sent<=Math.Max(.15f,requested));
+                    } else Near(Weight(expressions[j]),requested);
+                }
                 previous=r;
             }
             Console.WriteLine($"Android ARM64 mode={mode} verified {bytes.Length/72} frames");
@@ -797,7 +899,7 @@ tests.Add(("real_udp_bridge_yields_face_subscription_during_mfr_without_dropping
     }
 
     source.Start(cts.Token);
-    var (pcEp, _, _) = await ExpectDiscoverAndSub(3, 1);
+    var (pcEp, initialId, _) = await ExpectDiscoverAndSub(3, 1);
     await Wait(() => source.Snapshot.Protocol == InputProtocol.BridgeSplit);
     await fakeBridge.SendAsync(XV2Packet(1, 3, 100, 100, 100, 0.5f, 0.6f), pcEp);
     await Wait(() => source.Snapshot.Mouth is not null);
@@ -824,6 +926,29 @@ tests.Add(("real_udp_bridge_yields_face_subscription_during_mfr_without_dropping
     Check(source.Snapshot.Generation == initialGeneration && source.Snapshot.Eye is not null, "Resuming face subscription must preserve eye generation");
     await fakeBridge.SendAsync(XV2Packet(3, 3, 300, 300, 300, 0.5f, 0.55f), pcEp);
     await Wait(() => source.Snapshot.Mouth is not null && Math.Abs(source.Snapshot.Mouth[PicoShape.JawOpen] - 0.55f) < 0.01f);
+
+    // Reproduce a PICO app stop and restart. The receiver used to wait 30 seconds.
+    var timer = Stopwatch.StartNew();
+    var beforeRestart = source.Snapshot.Generation;
+    await Task.Delay(1300);
+    Check(fakeBridge.Available == 0, "Early discovery before the silence threshold");
+    var (reconnected, newId, _) = await ExpectDiscoverAndSub(3, 1);
+    Check(timer.ElapsedMilliseconds < 3500 && reconnected.Equals(pcEp) && initialId != newId,
+        "Expected a new handshake on the pinned endpoint before the generic timeout");
+    await Wait(() => source.Snapshot.Detail.Contains("effective=3", StringComparison.Ordinal));
+    Check(source.Snapshot.Generation > beforeRestart && source.Snapshot.Mouth is null &&
+        source.Snapshot.Eye is null && source.Snapshot.DeviceMouth is null, "Old data survived a reconnect");
+    await fakeBridge.SendAsync(XV2Packet(3, 3, 410, 410, 410, .7f, .9f), pcEp);
+    await Task.Delay(40);
+    Check(source.Snapshot.Mouth is null, "A previous epoch reached the new session");
+    await fakeBridge.SendAsync(XV2Packet(1, 3, 101, 101, 101, .5f, .34f), pcEp);
+    await Wait(() => source.Snapshot.Mouth is not null && Math.Abs(source.Snapshot.Mouth[PicoShape.JawOpen] - .34f) < .01f);
+    var pause = System.Text.Encoding.ASCII.GetBytes($"PXR_SUB_ACK id={newId} mask=0 epoch=0000000000000002");
+    await fakeBridge.SendAsync(pause, pcEp);
+    await Wait(() => source.Snapshot.Detail.Contains("effective=0", StringComparison.Ordinal));
+    await Task.Delay(2250);
+    Check(fakeBridge.Available == 0, "A deliberate tracking pause must not trigger rediscovery");
+    Console.WriteLine("PASS: UDP fast restart, stale epoch rejection and zero-mask pause");
     cts.Cancel();
 }));
 tests.Add(("real_udp_partial_six_tongue_mfr_keeps_bridge_face_and_jaw_open_and_full_mfr_yields", async () => {
@@ -937,7 +1062,14 @@ tests.Add(("real_udp_partial_six_tongue_mfr_keeps_bridge_face_and_jaw_open_and_f
         Near(Weight(UnifiedExpressions.CheekPuffLeft),.07f);
         Near(Weight(UnifiedExpressions.CheekPuffRight),.93f);
         Near(Weight(UnifiedExpressions.TongueRight),.81f);
+        // A 0.81 / 0.61 diagonal is strengthened at the output only. The original
+        // measurement must remain intact when the optional curve is disabled.
+        Near(Weight(UnifiedExpressions.TongueDown),.80f);
+        Near(bridgeSource.Snapshot.DeviceMouth!.View!.Mouth![MouthChannel.TongueDown],.61f);
+        Get<ModuleConfig>(module,"config")!.EnhanceFastDiagonals=false;
+        module.Update();
         Near(Weight(UnifiedExpressions.TongueDown),.61f);
+        Get<ModuleConfig>(module,"config")!.EnhanceFastDiagonals=true;
         Near(Weight(UnifiedExpressions.TongueLeft),0f);
         Near(Weight(UnifiedExpressions.TongueRoll),0f);
         Near(Weight(UnifiedExpressions.JawOpen),.60f);

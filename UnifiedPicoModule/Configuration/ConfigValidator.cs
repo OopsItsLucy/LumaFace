@@ -18,6 +18,14 @@ public static class ConfigValidator
         if (!Enum.IsDefined(config.Source)) { log($"Source={config.Source} 未知；使用 Auto。"); config.Source = SourceSelection.Auto; }
         config.Bridge ??= new(); config.Streaming ??= new(); config.Stale ??= new(); config.EyeGain ??= new(); config.PostProcessing ??= new();
         config.Tongue ??= new();
+        // Keep a useful transition interval. Restore both ends together if one is invalid.
+        if (config.FastUpStartPercent is < 0 or > 95 || config.FastUpFullPercent is < 5 or > 100 ||
+            config.FastUpFullPercent - config.FastUpStartPercent < 5)
+        {
+            log("Invalid LumaFace upward range. Restoring 5 to 23 percent.");
+            config.FastUpStartPercent = 5;
+            config.FastUpFullPercent = 23;
+        }
         config.Tongue.Port = Integer(config.Tongue.Port, 1, 65535, 45682, "Tongue.Port", log);
         if (!Enum.IsDefined(config.Bridge.Transport)) { log($"Bridge.Transport={config.Bridge.Transport} 未知；使用 Udp。"); config.Bridge.Transport = BridgeTransport.Udp; }
         config.Bridge.IP = Address(config.Bridge.IP, null, "Bridge.IP", log);

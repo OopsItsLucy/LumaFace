@@ -61,6 +61,20 @@ final class MouthMath {
         }
 
         /**
+         * Hand tongue extension back to the original PICO channel. The SDK writes the native
+         * face frame first, then overlays only the fields whose LFM1 bits are present.
+         * Clearing bit 0 means "leave native TongueOut alone". Sending a valid zero instead
+         * would forcibly retract the tongue. The preview still shows the native measurement.
+         * Keep the filter's learned presence signal private to its direction calculation.
+         */
+        Result keepPicoLength(Frame frame, float nativeOut) {
+            if (valid == 0) return this;
+            float[] preview = values.clone();
+            preview[OUT] = Float.isFinite(nativeOut) ? clamp(nativeOut) : 0f;
+            return new Result(frame, valid & ~(1 << OUT), preview);
+        }
+
+        /**
          * Build the 72-byte little-endian LFM1 extension. A zero validity mask explicitly releases
          * the extra shapes.
          */

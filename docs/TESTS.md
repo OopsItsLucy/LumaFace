@@ -1,12 +1,41 @@
-# Beta 1 verification
+# Verification · headset 1.0.1-test.1 and Windows receiver 0.6.5
 
 [English](../README.md) · [Deutsch](../README.de.md) · [简体中文](../README.zh-CN.md) · [How it works](ARCHITECTURE.md) · [Build guide](BUILD.md)
 
-## What is still unknown
+## Physical test on one PICO 4 Pro
 
-**No physical PICO 4 Pro was connected.** The 5.13.8S firmware, startup of the original PICO hook under Magisk, real permissions, headset camera quality, independent movement on a wearer, thermal behaviour during PCVR streaming and actual VRChat output have not been verified. This is why the release is marked experimental. The application cannot guarantee 90 distinct observations per second on a headset.
+The test headset reported 5.13.8. Both firmware hashes matched the existing 5.13.7 baseline. Results are from one wearer and one calibration, not a guarantee of other devices, builds or avatars. The test did not require a separate face model on the PC.
 
-## What was exercised
+| Route | Observation | Boundary |
+| --- | --- | --- |
+| Beta 1 over forwarded USB, Standard, 60 s | 77.2 eye, 80.25 native mouth and 9.6 fresh local results per second | A pre-trained CPU model can limit local throughput |
+| Beta 1 over forwarded USB, Fast, 140 s | 89.7 eye, 89.0 native mouth and 88.3 fresh local results per second | A two-second window dropped to 12.5 local results per second |
+| Fast cheek hold | Left hold 100% / 15%, right hold 0% / 100% | Peaks per channel over consecutive holds, not an accuracy score |
+| Fast tongue and eyes | Four cardinal and four diagonal inputs reached the USB receiver. Gaze in four directions and blinking worked. | A single-eye wink was skipped. Directions in VRChat were less distinct. |
+| 1.0.1-test.1 over Wi-Fi | 79 transmitter status samples after connection averaged 89.7 eye and 89.4 native face packets per second, including Virtual Desktop use | These are sender counters. USB remained attached for diagnostics. A separate 64-second observation counted 86.9 extra packets per second. Packet counts and rendered updates are different quantities. |
+
+In VRChat the first Fast profile could move the tongue inside the mouth. Keeping native extension allowed straight protrusion, but PICO dropped to zero on an upward diagonal. The Fast model reported 85 to 95 percent extension during a three-second hold. Receiver 0.6.3 combined the two inputs and the wearer confirmed that the tongue stayed out to the side. The vertical component remained weak. Receiver 0.6.4 added an optional curve for that case. The wearer found the corrected upper right usable but noticed upward movement started too early. Receiver 0.6.5 therefore uses a smooth 5 to 23 percent ramp independent of the jaw angle. The 0.6.5 receiver was transferred to the Windows PC and the headset reconnected. There was no independent capture of the final avatar output for each direction. These adjustments are based on one wearer’s input. Test it on your own rig with normal speech and an idle face as well as deliberate poses.
+
+**Startup incident.** After a module update, a reboot resulted in a black screen and a Qualcomm diagnostic USB device. The headset booted after a power-button restart. The tracking service then reported a setup error. Reapplying the saved dual mode with tracking clients stopped restored the camera and both 90 Hz targets. The two Magisk archives have identical camera and hook binaries. The cause of the black screen has not been established. Keep the known-good module available, do not bypass the two firmware checks and test the Windows-only update first if you already use Beta 1.
+
+## Verification of the 1.0.1-test.1 release
+
+- 595 Java assertions for the LumaFace math and protocol, plus the inherited Java suites. Android APK v2 signature and matching APK hash in the Magisk ZIP checked. The stored profile fingerprint stayed unchanged during the APK update.
+- Receiver 0.6.5 passed 51 managed checks and seven TCP checks. With saved synthetic ARM64 replay, 52 managed checks passed, including 190 Standard and 370 Fast packets. The replay originates from the earlier emulator run. It contains no personal calibration.
+- Isolated VRCFT 5.4.5 passed 20 checks and VRCFT 6 passed 35. The added v6 tests pass straight, diagonal, neutral and native-length-only vectors through the host's actual binary OSC serializer. The host runner and fixtures are separate from a real Windows session.
+- The UDP loopback harness verified that an active stream is retried after two seconds of silence while preserving explicit pause, session rotation and stale-epoch rejection.
+
+### Release and source comparison
+
+The published pair uses the same signed APK and Magisk archive as the headset trial. The in-box Magisk text describes the older Windows receiver used at the start of that trial. Use [receiver 0.6.5](../packaging/RECEIVER.md) for the combined extension and adjustable diagonals. The installer and the pinned APK are unchanged.
+
+A clean checkout passed the Java, managed and TCP checks. All 1,156 compiled .NET method bodies matched the trial DLL byte for byte. Compiling against a fresh build of the pinned host references changed build identifiers and debug metadata. With the original reference binaries the receiver ZIP matched the trial ZIP's SHA-256 exactly. The APK signature, embedded model hash, firmware guards and pairing digest were checked separately. The tests cover loading and OSC output on isolated VRCFT hosts. Verify the last step on your own avatar.
+
+## Original Beta 1 lab results
+
+The remaining lab results describe the original Beta 1 before the physical test. They are retained separately for comparison.
+
+### What was exercised
 
 The release was compiled on Apple Silicon. Android tests ran on an **Android 10 / API 29 ARM64 emulator**. They exercise the real local camera daemon, PTJIPC5 producer interface, Android inference code and transport. A test-only producer feeds timed input. The eye, pupil and native face samples for transport tests are fixtures. The emulator has no PICO Binder service, no physical camera and no Magisk installation.
 
@@ -23,7 +52,7 @@ The release was compiled on Apple Silicon. Android tests ran on an **Android 10 
 
 The compatibility suites use the real host components in disposable profiles. They do not start a Windows GUI or VRChat. The macOS 6.0 fixture realigns a Mach-O string table in a **test-only copy** of the upstream OSC library before loading it. This file is excluded from all packages. The published receiver contains one DLL.
 
-## Timing observations
+### Timing observations
 
 These are **individual measurement windows** from a replay paced at 90 samples per second on an emulator. Standard runs on the CPU. Fast uses the local pose regressor. A measurement is a count of distinct results within a trailing second. It is not a sustained average, an accuracy percentage or an XR2 benchmark.
 
@@ -83,7 +112,7 @@ git -C .deps/vrcft6 checkout --detach FETCH_HEAD
 On Apple Silicon with Xcode command line tools, run the following against a **trusted** local ZIP. A module is executable code. The optional installer test checks the resolved data and temporary directories before invoking the installer.
 
 ```bash
-python3 tests/hosts_macos.py dist/LumaFace-VRCFT-1.0.0-beta.1.zip
+python3 tests/hosts_macos.py dist/LumaFace-VRCFT-0.6.5.zip
 ```
 
 For Windows, use the included upstream PowerShell compatibility runner with both source directories and the module DLL. This runs the compatibility suite without the optional macOS ZIP import check.
@@ -92,7 +121,7 @@ For Windows, use the included upstream PowerShell compatibility runner with both
 ./UnifiedPicoModule/tools/test-compatibility.ps1 -LegacySdkSource ../.deps/vrcft5 -NativeSdkSource ../.deps/vrcft6 -ModuleDll bin/Release/net10.0/UnifiedPicoModule.dll
 ```
 
-## First physical test checklist
+## Headset checklist
 
 1. Keep the known-good module and configuration. Stop on any firmware mismatch. Record the PICO OS build, APK version and VRCFT version.
 2. Start the bridge and verify independent blinking and jaw movement. Confirm the two native counters and the VRCFT connection.

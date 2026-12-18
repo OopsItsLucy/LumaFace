@@ -93,6 +93,21 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
             }
             else
             {
+                // Restart recovery for an established active headset. A stopped Android service
+                // forgets its subscriber. A fresh unicast handshake reaches the same PICO in
+                // about two seconds without abandoning its address or sending a STOP.
+                // Keep the 30 s control timeout for changing peers. Do not disturb an intentional
+                // zero-mask pause, an idle initial handshake, a live heartbeat or a legacy peer.
+                if (splitPeer && subscribed && effectiveMask != 0 && lastData > 0 &&
+                    now - lastActivity >= 2.0 && Current.Protocol == InputProtocol.BridgeSplit)
+                {
+                    ClearSubscription();
+                    splitPeer = awaitingDiscoveryReply = true;
+                    nextSubscription = now;
+                    lastData = 0;
+                    Reset(InputProtocol.BridgeSplit, Current.Capabilities, ConnectionState.MissingFrames,
+                        "Silent PICO stream: refreshing subscription at the same endpoint", timeout: true);
+                }
                 if (splitPeer && !subscribed && now >= nextSubscription)
                 {
                     if (awaitingDiscoveryReply)
@@ -189,7 +204,7 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
             awaitingDiscoveryReply = false;
             // Refresh the idempotent request on every announcement, even after the first
             // acknowledgement, recovering a lost request/ACK. A restarted Bridge forgets its peer
-            // and announces nothing until rediscovery, so restart recovery relies on the control timeout.
+            // and announces nothing until rediscovery. Tick retries the pinned endpoint before releasing it.
             if (!subscribed || now >= nextSubscription) SendSubscription(now);
             return;
         }

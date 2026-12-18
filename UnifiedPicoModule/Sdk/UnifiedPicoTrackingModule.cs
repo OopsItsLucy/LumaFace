@@ -60,7 +60,7 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
             }
             ModuleInformation.Active = true;
             config = ConfigStore.Load(Path.Combine(Path.GetDirectoryName(GetType().Assembly.Location)!, "UnifiedPicoModule.json"), Log);
-            Log("LumaFace 1.0: headset mouth extensions on BridgeSplit. Native face remains active.");
+            Log("LumaFace 1.0.1-test.1: headset mouth extensions on BridgeSplit. Native face remains active.");
             Log("Eye sources: gaze from the EyeLook shapes; openness from 1 - EyeBlink; native eye packets supply a measured pupil diameter.");
             Log($"Timeout neutralization: {(config.Stale.NeutralizeOnTimeout ? "enabled" : "disabled; hold last values")}.");
             var enabledRules = typeof(PostProcessingSettings).GetProperties().Where(p =>
@@ -73,7 +73,7 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
             pipeline = new(config); diagnostics = new(Log); stopped = false;
             Status = ownsEye || ownsFace ? ModuleState.Active : ModuleState.Idle;
             if (ownsEye || ownsFace) StartSources();
-            Log("LumaFace 1.0 (UnifiedPicoModule 0.6.0): X v1/v2, LFM1, MFR1/TJR2; VRCFT 5.4.5 / 6.0, SDK 5.4.5 / net10. UDP is unauthenticated: trusted LAN only.");
+            Log("LumaFace 1.0.1-test.1 (UnifiedPicoModule 0.6.5): X v1/v2, LFM1, MFR1/TJR2; VRCFT 5.4.5 / 6.0, SDK 5.4.5 / net10. UDP is unauthenticated: trusted LAN only.");
             return (ownsEye, ownsFace);
         }
     }
@@ -237,6 +237,28 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
         foreach (var (channel, sdk) in Channels)
             if (ExpressionFrame.IsEye(channel) ? ownsEye : ownsFace) data.Shapes[(int)sdk].Weight = output.Expressions[channel];
         mouthAdapter.Apply(tongueView, data, ownsFace, output.Expressions[ExpressionChannel.TongueOut], config.LegacyExpressionCeiling);
+        // The native pipeline has already produced the current sample. Keep the existing
+        // channel mapping intact for Standard, PICO-only, missing packets and external MFR.
+        if (ownsFace && config.CombineFastTongueOut &&
+            HeadsetMouth.FastExtension(tongueView, output.Expressions[ExpressionChannel.TongueOut])
+                is float extension)
+            data.Shapes[(int)UnifiedExpressions.TongueOut].Weight =
+                config.LegacyExpressionCeiling ? Math.Min(.99f, extension) : extension;
+        // Change direction only on a fresh two-measurement Fast frame. Length is read,
+        // never rewritten here. Axis signs were selected by the wearer's headset.
+        if (ownsFace && config.EnhanceFastDiagonals && tongueView?.Mouth is { } packet &&
+            HeadsetMouth.IsFastWithLength(tongueView))
+        {
+            var (x, y) = HeadsetMouth.BalanceAxes(
+                packet[MouthChannel.TongueRight] - packet[MouthChannel.TongueLeft],
+                packet[MouthChannel.TongueUp] - packet[MouthChannel.TongueDown],
+                data.Shapes[(int)UnifiedExpressions.TongueOut].Weight,
+                config.FastUpStartPercent, config.FastUpFullPercent);
+            data.Shapes[(int)UnifiedExpressions.TongueRight].Weight = Math.Max(0, x);
+            data.Shapes[(int)UnifiedExpressions.TongueLeft].Weight = Math.Max(0, -x);
+            data.Shapes[(int)UnifiedExpressions.TongueUp].Weight = Math.Max(0, y);
+            data.Shapes[(int)UnifiedExpressions.TongueDown].Weight = Math.Max(0, -y);
+        }
         if (!ownsEye) return;
         data.Eye.Left.Gaze.x = output.Left.GazeX; data.Eye.Left.Gaze.y = output.Left.GazeY;
         data.Eye.Left.Openness = output.Left.Openness; data.Eye.Left.PupilDiameter_MM = SdkPupil(output.Left);

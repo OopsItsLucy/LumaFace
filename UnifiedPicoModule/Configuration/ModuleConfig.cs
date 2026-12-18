@@ -8,6 +8,14 @@ public sealed class ModuleConfig
     public SourceSelection Source { get; set; } = SourceSelection.Auto;
     public bool DisableEyeTracking { get; set; }
     public bool DisableFaceTracking { get; set; }
+    // Only the headset's Fast profile sends two independent tongue extension measurements.
+    public bool CombineFastTongueOut { get; set; } = true;
+    // A separate display curve for diagonal motion. Can be disabled independently of length.
+    public bool EnhanceFastDiagonals { get; set; } = true;
+    // Percent of measured upward motion, not percent of the avatar's range.
+    // These are receiver settings. They never alter the profile stored on the headset.
+    public int FastUpStartPercent { get; set; } = 5;
+    public int FastUpFullPercent { get; set; } = 23;
     public BridgeSettings Bridge { get; set; } = new();
     public StreamingSettings Streaming { get; set; } = new();
     public TongueSettings Tongue { get; set; } = new();
