@@ -637,6 +637,8 @@ public final class BridgeService extends Service {
                 final int morphologySelection = currentMode.morphologyMask(primaryCaptureSelection);
                 final int captureSelection = gaze.captureMask(primaryCaptureSelection);
                 final boolean sendEye = (selection & 1) != 0, sendFace = (selection & 2) != 0;
+                // During setup the user can request mouth frames locally before VRCFT connects.
+                // The calibration never widens the transport subscription.
                 PoseSession onboarding=mouth.training;
                 boolean localSetup=onboarding!=null && !onboarding.cancelled && !onboarding.complete
                         && !onboarding.paused && (localSelection & 2)!=0;
@@ -832,6 +834,8 @@ public final class BridgeService extends Service {
                 });
                 // Native frames retain priority. Never send the extension to discovery or gaze peers.
                 if (active && sendFace && peer.subscribed() && destination != null && pump.faceValid(nano)) {
+                    // E and X take priority. Send the newest finished extension only after native
+                    // face data is valid and count it as delivered only if the transport succeeds.
                     byte[] extra = mouth.nextPacket(peer.epoch(), selection);
                     if (extra != null) synchronized (transmissionLock) {
                         if (rawLocalSelection == transmitMask && (transmitMask & 2) != 0 && !cancel.get()

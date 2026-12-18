@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1184" height="244" viewBox="0 0 1184 244" role="img" aria-labelledby="name">
+  <title id="name">LumaFace • PICO 4 Pro to VRCFaceTracking</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".35">
+      <stop stop-color="#111e30"/><stop offset=".54" stop-color="#13182f"/><stop offset="1" stop-color="#291735"/>
+    </linearGradient>
+    <linearGradient id="beam" x2="1" y2=".35">
+      <stop stop-color="#67e4d1"/><stop offset=".52" stop-color="#c1b6ff"/><stop offset="1" stop-color="#ff9fc9"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.25" fill="#d5ddfc" fill-opacity=".09"/>
+    </pattern>
+    <path id="star" d="M0 -15 Q2.5 -2.5 13 0 Q2.5 2.5 0 15 Q-2.5 2.5 -13 0 Q-2.5 -2.5 0 -15Z"/>
+    <path id="tick" d="M0 -76 V-67"/>
+  </defs>
+  <rect width="1184" height="244" rx="26" fill="url(#sky)"/>
+  <rect width="1184" height="244" rx="26" fill="url(#grid)"/>
+  <g transform="translate(40 31) scale(2.85)">
+    <path stroke="#66e2ce" stroke-width="3.5" stroke-linejoin="round" fill="#152037" d="M19,15 L45,15 Q54,15 54,24 L54,30 Q54,40 44,40 C38,40 36,35 32,35 C28,35 26,40 20,40 Q10,40 10,30 L10,24 Q10,15 19,15Z"/>
+    <path stroke="#f4f7ff" stroke-width="3.5" stroke-linecap="round" fill="none" d="M22,24 L22,29 M38,28 Q42,23 46,28"/>
+    <path fill="#ff9fc9" d="M25,44 Q32,42 39,44 L39,48 C39,57 25,57 25,48Z"/>
+    <path stroke="#a04f87" stroke-width="2" stroke-linecap="round" d="M32,44 L32,48"/>
+    <use href="#star" transform="translate(49 10) scale(.5)" fill="#c4afff"/>
+  </g>
+  <g font-family="Helvetica Neue,Arial,sans-serif">
+    <text x="243" y="134" font-size="90" font-weight="700" letter-spacing="-3" fill="url(#beam)">LumaFace</text>
+    <text x="248" y="181" font-size="26" font-weight="500" letter-spacing="1.1" fill="#c7cfe9">PICO 4 Pro  →  VRCFaceTracking</text>
+  </g>
+  <g transform="translate(930 122)">
+    <circle r="104" fill="none" stroke="#413555" stroke-dasharray="2 7"/>
+    <circle r="76" stroke="#786998" stroke-width="2" fill="#161c33"/>
+    <circle r="39" stroke="#3b4161" stroke-width="1.5" fill="none"/>
+    <path d="M-76 0 H76 M0 -76 V76" stroke="#454b68" stroke-width="2"/>
+    <g stroke="#c4afff" stroke-width="2.5" stroke-linecap="round">
+      <use href="#tick" transform="rotate(0)"/>
+      <use href="#tick" transform="rotate(22.5)"/>
+      <use href="#tick" transform="rotate(45)"/>
+      <use href="#tick" transform="rotate(67.5)"/>
+      <use href="#tick" transform="rotate(90)"/>
+      <use href="#tick" transform="rotate(112.5)"/>
+      <use href="#tick" transform="rotate(135)"/>
+      <use href="#tick" transform="rotate(157.5)"/>
+      <use href="#tick" transform="rotate(180)"/>
+      <use href="#tick" transform="rotate(202.5)"/>
+      <use href="#tick" transform="rotate(225)"/>
+      <use href="#tick" transform="rotate(247.5)"/>
+      <use href="#tick" transform="rotate(270)"/>
+      <use href="#tick" transform="rotate(292.5)"/>
+      <use href="#tick" transform="rotate(315)"/>
+      <use href="#tick" transform="rotate(337.5)"/>
+    </g>
+    <path d="M-33 34 Q-13 22 -6 6 T37 -41" stroke="url(#beam)" fill="none" stroke-linecap="round" stroke-width="4" stroke-dasharray="1 9"/>
+    <circle r="5" fill="#afb8df"/>
+    <circle cx="37" cy="-41" r="18" fill="#ff9fc9" opacity=".19"/>
+    <circle cx="37" cy="-41" r="10" fill="#ff9fc9"/>
+    <g>
+      <rect x="-148" y="42" width="24" height="23" rx="6" fill="#66e2ce"/>
+      <rect x="-148" y="15" width="24" height="23" rx="6" fill="#66e2ce"/>
+      <rect x="-148" y="-12" width="24" height="23" rx="6" fill="#66e2ce"/>
+      <rect x="-148" y="-39" width="24" height="23" rx="6" fill="#66e2ce"/>
+      <rect x="-148" y="-66" width="24" height="23" rx="6" fill="#3c3758"/>
+      <rect x="124" y="42" width="24" height="23" rx="6" fill="#c4afff"/>
+      <rect x="124" y="15" width="24" height="23" rx="6" fill="#3c3758"/>
+      <rect x="124" y="-12" width="24" height="23" rx="6" fill="#3c3758"/>
+      <rect x="124" y="-39" width="24" height="23" rx="6" fill="#3c3758"/>
+      <rect x="124" y="-66" width="24" height="23" rx="6" fill="#3c3758"/>
+    </g>
+    <use href="#star" x="170" y="-62" fill="#ff9fc9"/>
+    <use href="#star" transform="translate(-175 82) scale(.6)" fill="#75dece"/>
+  </g>
+</svg>

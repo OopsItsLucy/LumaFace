@@ -116,6 +116,8 @@ public abstract class TrackingSourceBase : ITrackingSource
         Log($"{Current.Source}: subscription updated preserving eyes: requested={requested} effective={effective} epoch={epoch:x16}");
     }
 
+    // Both transports enter here after peer selection. An extension cannot
+    // create a peer, change the stream epoch or extend native frame lifetime.
     protected void AcceptHeadsetMouth(ReadOnlySpan<byte> bytes, bool subscribed, ulong epoch,
         int mask, double now)
     {

@@ -5,6 +5,7 @@ Every pose has a stable broad pattern and a small changing perturbation.
 The wizard uses frames 0..7, then tests on 8..11. Stream tests cycle through
 nine groups of eight. Each group matches LumaCheck.prepare()'s pose index.
 """
+
 from pathlib import Path
 import random
 

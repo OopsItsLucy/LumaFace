@@ -5,6 +5,7 @@ Every command runs relative to this checkout. Network downloads are restricted
 to known inputs, checked against a SHA-256 digest or a Git commit. The user
 provides a signing identity through the bridge's environment variables.
 """
+
 import argparse
 import hashlib
 import os
@@ -26,10 +27,14 @@ BASE = DEPS / "picoet.zip"
 WEIGHTS = ASSETS / "pico_mouth50_lite_v2.onnx"
 SDK_COMMIT = "7add14873e398c4095d06913cdeee7a01fc43fab"
 VRCFT = "https://github.com/benaclejames/VRCFaceTracking.git"
-BASE_URL = ("https://github.com/WolalaQAQ/PicoET-Enhance/releases/download/"
-            "v2.9.0/magisk-picoet-enhance-v2.9.0.zip")
-MODEL_URL = ("https://huggingface.co/Wolala/picoet-mouth-models/resolve/"
-             "mouth50-lite-v2/pico_mouth50_lite_v2.onnx")
+BASE_URL = (
+    "https://github.com/WolalaQAQ/PicoET-Enhance/releases/download/"
+    "v2.9.0/magisk-picoet-enhance-v2.9.0.zip"
+)
+MODEL_URL = (
+    "https://huggingface.co/Wolala/picoet-mouth-models/resolve/"
+    "mouth50-lite-v2/pico_mouth50_lite_v2.onnx"
+)
 BASE_HASH = "fa49360a50825fb2043d95fd328f96640213a887f6bc8750e75272768ad2498b"
 MODEL_HASH = "9e357658935f57f3c3573abba783db047db155984d892e1b387a4de1287ac8a0"
 LICENSE_HASH = "25d122eb8f5b880fd23c736fb6ea8018ee45c12237e00b8a86d14c653904999e"
@@ -38,8 +43,13 @@ METADATA_HASH = "a7237fac46fc5ca6e1e1a75ff011224a00e551bc919b7fcaa148c7461c98788
 
 def run(*args, cwd=ROOT, capture=False):
     """Use argument arrays, never interpolate a shell command or print secrets."""
-    result = subprocess.run([str(x) for x in args], cwd=cwd, check=True,
-                            stdout=subprocess.PIPE if capture else None, text=True)
+    result = subprocess.run(
+        [str(x) for x in args],
+        cwd=cwd,
+        check=True,
+        stdout=subprocess.PIPE if capture else None,
+        text=True,
+    )
     return result.stdout.strip() if capture else None
 
 
@@ -63,8 +73,22 @@ def download(url, output, sha):
         output.parent.mkdir(exist_ok=True, parents=True)
         with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
             candidate = Path(tmp) / "input"
-            run("curl", "--fail", "--silent", "--show-error", "--location", "--retry", "2",
-                "--proto", "=https", "--proto-redir", "=https", "-o", candidate, url)
+            run(
+                "curl",
+                "--fail",
+                "--silent",
+                "--show-error",
+                "--location",
+                "--retry",
+                "2",
+                "--proto",
+                "=https",
+                "--proto-redir",
+                "=https",
+                "-o",
+                candidate,
+                url,
+            )
             verify(candidate, sha)
             candidate.replace(output)
     verify(output, sha)
@@ -90,10 +114,16 @@ def sdk_source():
             run("git", "checkout", "--quiet", "--detach", SDK_COMMIT, cwd=checkout)
             checkout.rename(folder)
     require((folder / "VRCFaceTracking.Core").is_dir(), "Cannot find VRCFT Core")
-    require(run("git", "rev-parse", "HEAD", cwd=folder, capture=True) == SDK_COMMIT,
-            f"VRCFT SDK source must be {SDK_COMMIT}")
-    require(not run("git", "status", "--porcelain", "--untracked-files=normal",
-                    cwd=folder, capture=True), "Use a clean VRCFT SDK checkout.")
+    require(
+        run("git", "rev-parse", "HEAD", cwd=folder, capture=True) == SDK_COMMIT,
+        f"VRCFT SDK source must be {SDK_COMMIT}",
+    )
+    require(
+        not run(
+            "git", "status", "--porcelain", "--untracked-files=normal", cwd=folder, capture=True
+        ),
+        "Use a clean VRCFT SDK checkout.",
+    )
     return folder
 
 
@@ -102,11 +132,20 @@ def receiver():
     src = sdk_source()
     sdk = MODULE / ".sdk"
     artifacts = sdk / "build"
-    run("dotnet", "build", src / "VRCFaceTracking.Core/VRCFaceTracking.Core.csproj",
-        "-c", "Release", "--artifacts-path", artifacts, "--nologo")
+    run(
+        "dotnet",
+        "build",
+        src / "VRCFaceTracking.Core/VRCFaceTracking.Core.csproj",
+        "-c",
+        "Release",
+        "--artifacts-path",
+        artifacts,
+        "--nologo",
+    )
     for name in ("VRCFaceTracking.Core", "VRCFaceTracking.SDK"):
-        shutil.copyfile(artifacts / "bin" / name / "release" / (name + ".dll"),
-                        sdk / (name + ".dll"))
+        shutil.copyfile(
+            artifacts / "bin" / name / "release" / (name + ".dll"), sdk / (name + ".dll")
+        )
     run("dotnet", "build", MODULE / "UnifiedPicoModule.csproj", "-c", "Release", "--nologo")
 
 
@@ -119,9 +158,11 @@ def android_home():
 def compiler():
     ndk = os.getenv("ANDROID_NDK_HOME")
     path = Path(ndk) if ndk else android_home() / "ndk/26.1.10909125"
-    require((path / "source.properties").exists()
-            and "26.1.10909125" in (path / "source.properties").read_text(),
-            "Use Android NDK r26b (26.1.10909125).")
+    require(
+        (path / "source.properties").exists()
+        and "26.1.10909125" in (path / "source.properties").read_text(),
+        "Use Android NDK r26b (26.1.10909125).",
+    )
     name = "clang++.exe" if os.name == "nt" else "clang++"
     choices = list(path.glob("toolchains/llvm/prebuilt/*/bin/" + name))
     require(len(choices) == 1, "Could not identify a unique NDK compiler.")
@@ -132,16 +173,43 @@ def native(replay=False):
     # Rebuild only the two local camera executables. Upstream firmware guards,
     # hook, injector and shared-memory shim stay byte-for-byte identical.
     run(sys.executable, "local-camera/controller.py")
-    flags = [compiler(), "--target=aarch64-linux-android29", "-O3", "-std=c++17",
-             "-Wall", "-Wextra", "-Werror", "-fvisibility=hidden",
-             "-fstack-protector-strong", "-fPIE", "-pie",
-             "-Wl,-z,relro,-z,now,-z,noexecstack,--exclude-libs,ALL",
-             "-static-libstdc++", "-s", "-I" + str(CAMERA), "-I" + str(CAMERA / "core")]
-    run(*flags, "local-camera/daemon.cpp", CAMERA / "platform.cpp",
-        CAMERA / "tracking_demand.cpp", "local-camera/local_core.cpp",
-        "-lbinder_ndk", "-ldl", "-o", "local-camera/ptj_ipc_daemon")
-    run(*flags, "local-camera/controller.cpp", CAMERA / "platform.cpp",
-        "-ldl", "-o", "local-camera/picoet-camera")
+    flags = [
+        compiler(),
+        "--target=aarch64-linux-android29",
+        "-O3",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fvisibility=hidden",
+        "-fstack-protector-strong",
+        "-fPIE",
+        "-pie",
+        "-Wl,-z,relro,-z,now,-z,noexecstack,--exclude-libs,ALL",
+        "-static-libstdc++",
+        "-s",
+        "-I" + str(CAMERA),
+        "-I" + str(CAMERA / "core"),
+    ]
+    run(
+        *flags,
+        "local-camera/daemon.cpp",
+        CAMERA / "platform.cpp",
+        CAMERA / "tracking_demand.cpp",
+        "local-camera/local_core.cpp",
+        "-lbinder_ndk",
+        "-ldl",
+        "-o",
+        "local-camera/ptj_ipc_daemon",
+    )
+    run(
+        *flags,
+        "local-camera/controller.cpp",
+        CAMERA / "platform.cpp",
+        "-ldl",
+        "-o",
+        "local-camera/picoet-camera",
+    )
     if replay:
         run(*flags, "tests/producer.cpp", "-ldl", "-o", "tests/producer")
         verify(BASE, BASE_HASH)
@@ -150,8 +218,10 @@ def native(replay=False):
 
 
 def android(test=False):
-    require(os.getenv("BRIDGE_KEYSTORE_FILE") and os.getenv("BRIDGE_KEYSTORE_PASSWORD"),
-            "Set BRIDGE_KEYSTORE_FILE and BRIDGE_KEYSTORE_PASSWORD. See docs/BUILD.md.")
+    require(
+        os.getenv("BRIDGE_KEYSTORE_FILE") and os.getenv("BRIDGE_KEYSTORE_PASSWORD"),
+        "Set BRIDGE_KEYSTORE_FILE and BRIDGE_KEYSTORE_PASSWORD. See docs/BUILD.md.",
+    )
     tasks = [":bridge:assembleRelease"]
     if test:
         tasks += [":bridge:assembleReleaseAndroidTest"]
@@ -166,17 +236,28 @@ def host_tests():
     build.mkdir(exist_ok=True, parents=True)
     run("bash", "tests/run-host-tests.sh", cwd=ANDROID)
     for project, extra in (("TongueTests", [build / "managed.json"]), ("BridgeTcpTests", [])):
-        run("dotnet", "run", "--project", MODULE / "tools" / project, "-c", "Release",
-            "--", *extra)
+        run("dotnet", "run", "--project", MODULE / "tools" / project, "-c", "Release", "--", *extra)
 
 
 def package():
     # Pair only after signing. The digest covers the entire APK, including its
     # signing block. Even a re-signed build needs its own matching module ZIP.
     dist = ROOT / "dist"
-    manifest = run(sys.executable, "packaging/package.py", "--apk", APK,
-                   "--base", BASE, "--local", "local-camera", "--pc", MODULE,
-                   "--out", dist, capture=True)
+    manifest = run(
+        sys.executable,
+        "packaging/package.py",
+        "--apk",
+        APK,
+        "--base",
+        BASE,
+        "--local",
+        "local-camera",
+        "--pc",
+        MODULE,
+        "--out",
+        dist,
+        capture=True,
+    )
     for line in manifest.splitlines():
         sha, file = line.split()
         verify(dist / file, sha)
@@ -186,10 +267,14 @@ def package():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("target", choices=["all", "inputs", "native", "receiver", "test",
-                                            "app", "emulator-build"])
-    parser.add_argument("--accept-dinov3", action="store_true",
-                        help="You have read and agree to the model license in the APK assets.")
+    parser.add_argument(
+        "target", choices=["all", "inputs", "native", "receiver", "test", "app", "emulator-build"]
+    )
+    parser.add_argument(
+        "--accept-dinov3",
+        action="store_true",
+        help="You have read and agree to the model license in the APK assets.",
+    )
     args = parser.parse_args()
     require(sys.version_info >= (3, 11) and __debug__, "Use Python 3.11+ without -O.")
     os.chdir(ROOT)

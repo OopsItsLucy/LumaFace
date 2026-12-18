@@ -1,0 +1,68 @@
+# How LumaFace moves one expression from the PICO to VRCFT
+
+[English](../README.md) · [Deutsch](../README.de.md) · [简体中文](../README.zh-CN.md) · [Build](BUILD.md) · [Tests](TESTS.md)
+
+The system has two independent paths. The original PICO path supplies gaze, eyelids, pupils, brows, jaw and base expressions. A second path computes additional tongue and cheek values. The native stream stays active even if inference is too slow, the local camera is unavailable or the user is calibrating.
+
+```text
+PICO 4 Pro
+  PICO eye / face service ── native results ──► BridgeService ── E, X ─────┐
+            │                                       ▲                   │
+            └─ mouth IR ──► PTJIPC5 ──► LUM1 ──► LocalMouth ── LFM1 ─────┤
+                                                 │                      │
+                                    live preview + private profile      │
+                                                                         │
+  selected BridgeSplit peer ◄──── subscription ──────── UDP or TCP ───────┤
+                                                                         ▼
+Windows                                  LumaFace VRCFT module → VRCFT → VRChat
+```
+
+## From the camera to the Android app
+
+1. [The supervisor](../local-camera/supervise.sh) checks the installed APK path, its SHA-256 digest and the Android user-0 app UID. A matching APK enables local camera reconciliation. The original PicoET checks still require the supported PICO libraries and an idle tracking service for the initial attachment.
+2. [The controller generator](../local-camera/controller.py) makes focused edits to the pinned upstream sources. It disables the camera LAN, results and eye feeds. It also clears the daemon's consumed image slots before reuse. The unchanged companion panel may still show controls for upstream features. Requests to turn on these network feeds return `local_only`.
+3. [The local camera core](../local-camera/local_core.cpp) connects to the abstract Unix socket `dev.pico.lumaface.mouth.v1` only from the device. It checks the kernel peer UID, app data directory owner and root-owned pairing file. The APK accepts a producer with UID 0. Root processes are inside this trust boundary.
+4. The upstream file-backed IPC passes a 400 × 400 GRAY8 mouth image. The local adapter keeps at most one partially sent frame and disconnects a blocked consumer after 80 ms. The upstream capture lease has a short grace period after demand disappears. The camera adapter has no image network listener.
+5. [LocalMouth](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/LocalMouth.java) owns three reusable image buffers. The reader fills one, the inference worker may own another and a third may wait. New arrivals replace a waiting frame. Images older than 100 ms at ingestion or with duplicate sensor times are dropped. Connection and model changes invalidate pending work.
+
+### LUM1 local framing
+
+All integers are little-endian. The fixed 48-byte header contains ASCII `LUM1`, version 1 and header size (two uint16 fields), image length 160000 and capture epoch (two uint32 fields), followed by four uint64 fields for session, source sequence, sensor nanoseconds and monotonic copy nanoseconds. Exactly 160000 image bytes follow. The network transport never sees this buffer.
+
+## Two on-device inference modes
+
+**Standard** uses [PicoModel](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/PicoModel.java) with ONNX Runtime for Android. It maps the uncompressed model in the APK, allocates direct reusable buffers, and uses the CPU with two intra-op threads, one inter-op thread and spinning disabled. [JNI normalization](../PicoFacialBridge/shared/src/main/cpp/probe.cpp) divides the native grayscale image by 255 without a mirror. Input is `frame` with shape `[1, 1, 400, 400]`. The adapter reads channels 32–40 and 43 from `blendshapes`. The app never downloads a model while tracking.
+
+**Fast profile** is a small per-wearer kernel regressor implemented in [FastProfile](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/FastProfile.java). It uses the incoming image directly. A bounded bright-region adjustment, log compression and a 24 × 24 grid produce normalized contrast and local detail planes. The resulting 1,152 features are compared with at most 51 reference vectors. The median distance across different poses sets the kernel scale. Regularized fitting solves all channels together.
+
+[PoseSession](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/PoseSession.java) uses sensor timestamps. Each pose has 1.85 seconds of preparation and a 0.95-second hold. A gap above 170 ms restarts that hold. The final quarter is reserved for a validation check, with the first three supplying independent averages. This can catch an unsteady hold. It cannot establish how the model will perform on another day or a different face.
+
+The first four poses are negatives. The next eight cover left, right and bilateral cheek puff, tongue out and the four cardinal directions. Four diagonal poses and tongue roll are optional. If the nearest stored pose is too distant, the app requests a better fit and releases extra values. An atomic, versioned profile file in private no-backup storage carries a corruption checksum. These features can still be sensitive. Never attach a profile to a public issue.
+
+[MouthMath](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/MouthMath.java) applies direction thresholds, presence gating, per-axis flips, gain and adaptive smoothing. It subtracts opposing directions on each axis so a diagonal can have one vertical and one horizontal component. In Standard mode native tongue-out acts as a floor. A strong native puff may restore **both** cheeks if image estimates are weak. Side selection comes from the images. Pushing the jaw sideways does not select a cheek.
+
+## LFM1 network extension
+
+[BridgeService](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/BridgeService.java) keeps the negotiated E and X stream intact. The optional packet is sent to the already selected peer while a face subscription and valid native face data exist. UDP carries one packet per datagram. TCP uses the existing BridgeSplit framing. No second PC listener or training process is needed.
+
+| Offset | Type | Field |
+| --- | --- | --- |
+| 0 | 4 ASCII bytes | `LFM1` |
+| 4 | uint32 | Active channel mask. 2 means face. 3 means eyes and face. |
+| 8 | uint64 | Negotiated nonzero epoch |
+| 16 | uint64 | Sensor time in nanoseconds |
+| 24 | float32 | Milliseconds since the camera copy on the headset |
+| 28 | uint32 | Ten channel validity bits, in the order below |
+| 32 | 10 × float32 | Finite weights in [0,1]. Disabled fields must be zero. |
+
+All 72 bytes use little-endian encoding. In order, the weights are `TongueOut`, `TongueLeft`, `TongueRight`, `TongueUp`, `TongueDown`, `CheekPuffLeft`, `CheekPuffRight`, `CheekSuckLeft`, `CheekSuckRight`, `TongueRoll`. Validity masks are 1023 for Standard, 127 for Fast and 639 for Fast with roll. A zero mask explicitly clears the extra result.
+
+[HeadsetMouth](../UnifiedPicoModule/Protocol/HeadsetMouth.cs) rejects mismatched masks, epochs, replayed sensor IDs, malformed weights and stale input. The sender drops results at 180 ms. The receiver uses an estimated clock offset and a 200 ms freshness limit, and also requires a fresh native face. [The receiver](../UnifiedPicoModule/Sdk/UnifiedPicoTrackingModule.cs) applies valid weights only when it owns face tracking. When extras expire, native channels resume and extension-only directions are released. `Tongue.Enabled=false` disables the inherited PC Studio listener. The in-band LFM1 path remains enabled.
+
+## Networking and trust
+
+The default [receiver config](../packaging/UnifiedPicoModule.json) uses BridgeSplit and UDP 9030. Native data and inferred expressions can reveal personal information. Discovery and data exchange on this LAN protocol have no encryption or peer authentication. Use a trusted network. Do not forward the port from a router.
+
+For an optional local USB test, an authorized ADB connection is required. Stop tracking and VRCFT, select **USB only** in the app, and change `Bridge.Transport` to `"Tcp"` in the installed module's `UnifiedPicoModule.json`. Leave `Bridge.Port` and `Bridge.IP` at `null` for the TCP loopback defaults. Run `adb -d forward tcp:19030 tcp:19030` on the PC with one connected headset. Restart the app's tracking and VRCFT. Restore `"Udp"`, switch USB only off and use `adb -d forward --remove tcp:19030` to undo this mapping.
+
+[Other test boundaries and headset checklist](TESTS.md) · [Third-party material](../NOTICE.md)

@@ -108,6 +108,8 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
                         double writeStarted = MonotonicClock.Now;
                         // Use the same immutable source snapshot as the native face. The
                         // new mouth extension never relinquishes Bridge face ownership.
+                        // Keep the native jaw, gaze and pupil pipeline live. Apply only the
+                        // individual mouth weights that this headset actually measured.
                         var local = ownsFace ? HeadsetMouth.Live(selected, now) : null;
                         WriteWithTongue(output, local ?? tongueView);
                         pipeline.Diagnostics.Written(writeStarted, MonotonicClock.Now);

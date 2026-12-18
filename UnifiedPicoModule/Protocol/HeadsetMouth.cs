@@ -13,6 +13,8 @@ public sealed record HeadsetMouth(ulong Sensor, double ClockOffset, double Deadl
     public const int MaxAgeMs = 200;
     public static bool Tagged(ReadOnlySpan<byte> b) => b.Length >= 4 && b[..4].SequenceEqual("LFM1"u8);
 
+    // The caller has already checked the route. Validate the session and every
+    // value before changing the current snapshot. An empty mask releases the overlay.
     public static bool TryRead(ReadOnlySpan<byte> b, ulong epoch, int mask, double now,
         HeadsetMouth? previous, out HeadsetMouth? result)
     {
@@ -56,6 +58,8 @@ public sealed record HeadsetMouth(ulong Sensor, double ClockOffset, double Deadl
         return true;
     }
 
+    // Even a fresh extension needs a fresh native face. This prevents a floating
+    // tongue or a frozen cheek after tracking loss.
     public static TongueView? Live(SourceSnapshot? source, double now)
     {
         if (source is not { Source: SourceKind.Bridge, Protocol: InputProtocol.BridgeSplit,
