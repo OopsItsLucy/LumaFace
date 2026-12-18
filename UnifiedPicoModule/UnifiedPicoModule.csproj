@@ -9,6 +9,15 @@
     <AssemblyName>UnifiedPicoModule</AssemblyName>
     <VrcftSdkDir Condition="'$(VrcftSdkDir)' == ''">$(MSBuildThisFileDirectory).sdk</VrcftSdkDir>
   </PropertyGroup>
+  <!-- The release ZIP ships one DLL. Keep local checkout metadata and
+       branch-specific debug identifiers out of that DLL so the same source
+       archive and Git tree produce matching packages with the pinned SDK.
+       Debug builds keep their normal symbols and source link information. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="VRCFaceTracking.SDK"><HintPath>$(VrcftSdkDir)/VRCFaceTracking.SDK.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="VRCFaceTracking.Core"><HintPath>$(VrcftSdkDir)/VRCFaceTracking.Core.dll</HintPath><Private>false</Private></Reference>

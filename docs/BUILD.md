@@ -12,7 +12,7 @@ With Python 3.11+, Git and the .NET 10 SDK, use this command at the repository r
 python3 tools/build.py receiver
 ```
 
-The result is `dist/LumaFace-VRCFT-0.6.6.zip`. The helper also prints its SHA-256 digest. This target skips the Android model, signing keys and Magisk. The PICO files included in Test 2 are the same signed pair as Test 1. A local rebuild can have a different hash due to SDK or source metadata.
+The result is `dist/LumaFace-VRCFT-0.6.6.zip`. The helper also prints its SHA-256 digest. This target skips the Android model, signing keys and Magisk. The PICO files included in Test 2 are the same signed pair as Test 1. Release builds omit revision and symbol metadata tied to the checkout. Use a Debug build for symbols. Different SDK or dependency versions can still change a local hash.
 
 ## Toolchain
 
