@@ -1,6 +1,29 @@
-# Verification · headset 1.0.1-test.1 and Windows receiver 0.6.5
+# Verification · headset 1.0.1-test.1 and Windows receiver 0.6.6
 
 [English](../README.md) · [Deutsch](../README.de.md) · [简体中文](../README.zh-CN.md) · [How it works](ARCHITECTURE.md) · [Build guide](BUILD.md)
+
+## Test 2 · Windows receiver 0.6.6
+
+**Status** · The new Windows mapping has passed controlled tests. An in-game comparison of 0.6.6 is pending. The physical observations below concern earlier receivers and the unchanged headset pair. Compare the same avatar, profile and streaming settings when reporting a result.
+
+| Check | Result |
+| --- | --- |
+| Headset files | The v2 APK signature passed. The APK and Magisk ZIP have the same bytes and names as Test 1. The Magisk pairing digest matches. |
+| Host tests | 595 LumaFace Java assertions plus inherited Java tests, 58 managed cases and seven TCP cases. Replaying 190 Standard and 370 Fast packets from the ARM64 emulator brings the managed suite to 59 cases. |
+| ZIP install on isolated VRCFT hosts | 20 checks on 5.4.5 and 36 on 6.0. The v6 suite compares the OSC bytes for lift, reversal, all four diagonals and release. Tests use the pinned host code on macOS, with a temporary profile. |
+| Timing and fallback | The same 100 ms upward step at 30, 60, 90 and 120 sensor samples per second reaches the same response. Repeated polls add no movement. Tests cover resets, missing channels, new epochs, gaps and custom or older settings. |
+| Compatibility | Explicit settings reproduce the 0.6.5 reference outputs, including both signs, jaw and cheek channels. |
+
+### Two repeatable input sequences
+
+The [managed tests](../UnifiedPicoModule/tools/TongueTests/Program.cs) generate the following numeric samples. These values describe controlled SDK output. They cannot establish latency, visual quality or expression accuracy in a game.
+
+- **Rising diagonal at 90 Hz** · Native extension 0.90, Fast extension 0.92, right 0.65. Increase upward input from 0 to 0.30 in steps of 0.075. The largest single change in output height fell from 0.416 with receiver 0.6.5 to 0.140 with 0.6.6. Both settle at 0.80 up and 0.80 right.
+- **Fluctuating vertical gesture** · Set native extension to 0, Fast extension to 0.95 and horizontal movement to 0. Vary vertical input around 0.30 by ±0.06 for 128 samples at 90 Hz. The new response stays above 0.90 extension. A separate zero or reversed weak input clears the assist immediately.
+
+### Mirror check
+
+Use the Fast profile, disable **Use PICO tongue extension** and keep other face receivers closed. Start with a relaxed face and normal speech. Move horizontally, lift slowly on each side, move down to each corner, then retract. Check that the tongue stays visible across the lip without tilting during a purely horizontal pose. If it extends too far, try `GuardFastTongueLip=false`. An avatar's own animation and limits can still cause clipping. See [settings and rollback](../packaging/RECEIVER.md).
 
 ## Physical test on one PICO 4 Pro
 
@@ -27,7 +50,7 @@ In VRChat the first Fast profile could move the tongue inside the mouth. Keeping
 
 ### Release and source comparison
 
-The published pair uses the same signed APK and Magisk archive as the headset trial. The in-box Magisk text describes the older Windows receiver used at the start of that trial. Use [receiver 0.6.5](../packaging/RECEIVER.md) for the combined extension and adjustable diagonals. The installer and the pinned APK are unchanged.
+The published pair uses the same signed APK and Magisk archive as the headset trial. The in-box Magisk text describes the older Windows receiver used at the start of that trial. Use [receiver 0.6.5](https://github.com/OopsItsLucy/LumaFace/blob/v1.0.1-test.1/packaging/RECEIVER.md) for the combined extension and adjustable diagonals. The installer and the pinned APK are unchanged.
 
 A clean checkout passed the Java, managed and TCP checks. All 1,156 compiled .NET method bodies matched the trial DLL byte for byte. Compiling against a fresh build of the pinned host references changed build identifiers and debug metadata. With the original reference binaries the receiver ZIP matched the trial ZIP's SHA-256 exactly. The APK signature, embedded model hash, firmware guards and pairing digest were checked separately. The tests cover loading and OSC output on isolated VRCFT hosts. Verify the last step on your own avatar.
 
@@ -112,7 +135,7 @@ git -C .deps/vrcft6 checkout --detach FETCH_HEAD
 On Apple Silicon with Xcode command line tools, run the following against a **trusted** local ZIP. A module is executable code. The optional installer test checks the resolved data and temporary directories before invoking the installer.
 
 ```bash
-python3 tests/hosts_macos.py dist/LumaFace-VRCFT-0.6.5.zip
+python3 tests/hosts_macos.py dist/LumaFace-VRCFT-0.6.6.zip
 ```
 
 For Windows, use the included upstream PowerShell compatibility runner with both source directories and the module DLL. This runs the compatibility suite without the optional macOS ZIP import check.

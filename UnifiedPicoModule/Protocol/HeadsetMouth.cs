@@ -67,7 +67,7 @@ public sealed record HeadsetMouth(ulong Sensor, double ClockOffset, double Deadl
         return packet.ValidMask == fast || packet.ValidMask == (fast | roll);
     }
 
-    private static float Smooth(float value, float start, float end)
+    internal static float Smooth(float value, float start, float end)
     {
         float t = Math.Clamp((value - start) / (end - start), 0f, 1f);
         return t * t * (3f - 2f * t);
@@ -83,7 +83,7 @@ public sealed record HeadsetMouth(ulong Sensor, double ClockOffset, double Deadl
     /// while the jaw moves. Below the threshold the original signal passes unchanged.
     /// </summary>
     public static (float X, float Y) BalanceAxes(float x, float y, float length,
-        int upStartPercent = 5, int upFullPercent = 23)
+        int upStartPercent = 8, int upFullPercent = 28)
     {
         if (!float.IsFinite(x) || !float.IsFinite(y)) return (0f, 0f);
         if (!float.IsFinite(length)) return (x, y);

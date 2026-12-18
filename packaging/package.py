@@ -127,11 +127,31 @@ def pack_receiver(pc, out):
         assert [x for x in z.namelist() if x.endswith(".dll")] == [dll]
 
 
+def receiver_path(pc, out):
+    version = json.loads((pc / "module.json").read_text())["Version"]
+    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
+        raise ValueError("Invalid receiver version")
+    return out / f"LumaFace-VRCFT-{version}.zip"
+
+
 def main():
     parser = argparse.ArgumentParser()
-    for arg in ["apk", "base", "local", "pc", "out"]:
-        parser.add_argument("--" + arg, type=Path, required=True)
+    parser.add_argument("--receiver-only", action="store_true", help="Package only the PC receiver")
+    for arg in ("apk", "base", "local", "pc", "out"):
+        parser.add_argument("--" + arg, type=Path, required=arg in {"pc", "out"})
     opt = parser.parse_args()
+    pair = (opt.apk, opt.base, opt.local)
+    if opt.receiver_only:
+        if any(pair):
+            parser.error("--receiver-only does not take headset inputs")
+        opt.out.mkdir(exist_ok=True, parents=True)
+        receiver = receiver_path(opt.pc, opt.out)
+        pack_receiver(opt.pc, receiver)
+        receiver.chmod(0o644)
+        print(sha(receiver.read_bytes()), "  ", receiver.name, sep="")
+        return
+    if not all(pair):
+        parser.error("A paired build requires --apk, --base and --local")
     digest = sha(opt.apk.read_bytes())
     with zipfile.ZipFile(opt.apk) as apk:
         assert apk.testzip() is None
@@ -148,10 +168,7 @@ def main():
     opt.out.mkdir(exist_ok=True, parents=True)
     app = opt.out / f"LumaFace-{VERSION}.apk"
     magisk = opt.out / f"LumaFace-Magisk-{VERSION}.zip"
-    receiver_version = json.loads((opt.pc / "module.json").read_text())["Version"]
-    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", receiver_version):
-        raise ValueError("Invalid receiver version")
-    receiver = opt.out / f"LumaFace-VRCFT-{receiver_version}.zip"
+    receiver = receiver_path(opt.pc, opt.out)
     pack_magisk(opt.base, opt.local, magisk, digest)
     pack_receiver(opt.pc, receiver)
     shutil.copyfile(opt.apk, app)

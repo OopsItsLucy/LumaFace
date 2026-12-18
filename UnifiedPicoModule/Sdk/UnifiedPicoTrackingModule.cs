@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using System.Runtime.InteropServices;
 using UnifiedPicoModule.Configuration;
 using UnifiedPicoModule.Core;
+using UnifiedPicoModule.Mapping;
 using UnifiedPicoModule.Protocol;
 using UnifiedPicoModule.Runtime;
 using UnifiedPicoModule.Transport;
@@ -28,6 +29,7 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
     private TongueReceiver? tongue;
     private TjrUdpReceiver? tongueTransport;
     private readonly MouthSdkAdapter mouthAdapter = new();
+    private readonly FastTongueMotion fastMotion = new();
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PowerThrottlingState { public uint Version, ControlMask, StateMask; }
@@ -73,7 +75,7 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
             pipeline = new(config); diagnostics = new(Log); stopped = false;
             Status = ownsEye || ownsFace ? ModuleState.Active : ModuleState.Idle;
             if (ownsEye || ownsFace) StartSources();
-            Log("LumaFace 1.0.1-test.1 (UnifiedPicoModule 0.6.5): X v1/v2, LFM1, MFR1/TJR2; VRCFT 5.4.5 / 6.0, SDK 5.4.5 / net10. UDP is unauthenticated: trusted LAN only.");
+            Log("LumaFace 1.0.1-test.1 (UnifiedPicoModule 0.6.6): X v1/v2, LFM1, MFR1/TJR2; VRCFT 5.4.5 / 6.0, SDK 5.4.5 / net10. UDP is unauthenticated: trusted LAN only.");
             return (ownsEye, ownsFace);
         }
     }
@@ -173,6 +175,7 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
     }
     private void StopSources()
     {
+        fastMotion.Reset();
         try { StopTongue(); }
         finally
         {
@@ -237,28 +240,32 @@ public sealed class UnifiedPicoTrackingModule : ExtTrackingModule
         foreach (var (channel, sdk) in Channels)
             if (ExpressionFrame.IsEye(channel) ? ownsEye : ownsFace) data.Shapes[(int)sdk].Weight = output.Expressions[channel];
         mouthAdapter.Apply(tongueView, data, ownsFace, output.Expressions[ExpressionChannel.TongueOut], config.LegacyExpressionCeiling);
-        // The native pipeline has already produced the current sample. Keep the existing
-        // channel mapping intact for Standard, PICO-only, missing packets and external MFR.
-        if (ownsFace && config.CombineFastTongueOut &&
-            HeadsetMouth.FastExtension(tongueView, output.Expressions[ExpressionChannel.TongueOut])
-                is float extension)
-            data.Shapes[(int)UnifiedExpressions.TongueOut].Weight =
-                config.LegacyExpressionCeiling ? Math.Min(.99f, extension) : extension;
-        // Change direction only on a fresh two-measurement Fast frame. Length is read,
-        // never rewritten here. Axis signs were selected by the wearer's headset.
-        if (ownsFace && config.EnhanceFastDiagonals && tongueView?.Mouth is { } packet &&
-            HeadsetMouth.IsFastWithLength(tongueView))
+        // A release, expiry, unowned face, or switch to another mode discards
+        // motion history immediately. The native/overlay mapping above stands.
+        if (ownsFace && tongueView?.Mouth is { } packet && HeadsetMouth.IsFastWithLength(tongueView))
         {
-            var (x, y) = HeadsetMouth.BalanceAxes(
-                packet[MouthChannel.TongueRight] - packet[MouthChannel.TongueLeft],
-                packet[MouthChannel.TongueUp] - packet[MouthChannel.TongueDown],
-                data.Shapes[(int)UnifiedExpressions.TongueOut].Weight,
-                config.FastUpStartPercent, config.FastUpFullPercent);
-            data.Shapes[(int)UnifiedExpressions.TongueRight].Weight = Math.Max(0, x);
-            data.Shapes[(int)UnifiedExpressions.TongueLeft].Weight = Math.Max(0, -x);
-            data.Shapes[(int)UnifiedExpressions.TongueUp].Weight = Math.Max(0, y);
-            data.Shapes[(int)UnifiedExpressions.TongueDown].Weight = Math.Max(0, -y);
+            float length = data.Shapes[(int)UnifiedExpressions.TongueOut].Weight;
+            if (config.CombineFastTongueOut &&
+                HeadsetMouth.FastExtension(tongueView, output.Expressions[ExpressionChannel.TongueOut])
+                    is float extension)
+                length = config.LegacyExpressionCeiling ? Math.Min(.99f, extension) : extension;
+
+            if (config.EnhanceFastDiagonals)
+            {
+                var pose = fastMotion.Map(packet, length, config);
+                length = pose.Length;
+                data.Shapes[(int)UnifiedExpressions.TongueRight].Weight = Math.Max(0, pose.X);
+                data.Shapes[(int)UnifiedExpressions.TongueLeft].Weight = Math.Max(0, -pose.X);
+                data.Shapes[(int)UnifiedExpressions.TongueUp].Weight = Math.Max(0, pose.Y);
+                data.Shapes[(int)UnifiedExpressions.TongueDown].Weight = Math.Max(0, -pose.Y);
+            }
+            else fastMotion.Reset();
+
+            if (config.CombineFastTongueOut)
+                data.Shapes[(int)UnifiedExpressions.TongueOut].Weight =
+                    config.LegacyExpressionCeiling ? Math.Min(.99f, length) : length;
         }
+        else fastMotion.Reset();
         if (!ownsEye) return;
         data.Eye.Left.Gaze.x = output.Left.GazeX; data.Eye.Left.Gaze.y = output.Left.GazeY;
         data.Eye.Left.Openness = output.Left.Openness; data.Eye.Left.PupilDiameter_MM = SdkPupil(output.Left);

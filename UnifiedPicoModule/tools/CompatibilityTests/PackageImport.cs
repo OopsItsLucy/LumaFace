@@ -46,5 +46,8 @@ internal static partial class Program
         Check(config.Source == SourceSelection.Bridge && !config.Tongue.Enabled &&
               config.Stale.NeutralizeOnTimeout && !config.DisableEyeTracking && !config.DisableFaceTracking,
               "The imported module has unexpected settings");
+        Check(config.CombineFastTongueOut && config.EnhanceFastDiagonals && config.GuardFastTongueLip &&
+              config.FastUpStartPercent == 8 && config.FastUpFullPercent == 28 && config.FastUpSmoothingMs == 42,
+              "The ZIP must ship with the tested Fast profile response");
     }
 }

@@ -24,6 +24,7 @@ internal static partial class Program
         Run("native-lumaface-eye-jaw-split-puff-diagonal-roll",NativeLuma);
         Run("native-lumaface-fast-profile-extension-straight-and-diagonals", NativeFastLength);
         Run("native-lumaface-diagonal-curve-straight-and-four-corners",NativeDiagonal);
+        Run("native-lumaface-motion-up-clearance-and-release",NativeMotion);
         Run("native-official-key-order-and-quantization", NativeKeyOrder);
         Run("native-module-eye-directions-and-single-blinks", NativeEyes);
         Run("native-pico-brows-mouth-and-postprocessing", NativeProcessing);
@@ -232,7 +233,9 @@ internal static partial class Program
             Check(UnifiedPicoModule.Protocol.HeadsetMouth.TryRead(wire,73,3,now,null,out var packet),"Fast LFM1");
             var source = new SnapshotSource(Snapshot(Face(now, values:[
                 (PicoShape.JawOpen,jaw),(PicoShape.TongueOut,.85f)])) with {DeviceMouth=packet});
-            var module=ActiveModule(new(),true,true,source);
+            // Exact 0.6.5 compatibility when opting out of 0.6.6 response changes.
+            var module=ActiveModule(new() { GuardFastTongueLip=false, FastUpSmoothingMs=0,
+                FastUpStartPercent=5, FastUpFullPercent=23 },true,true,source);
             try {
                 module.Update();
                 Bytes(session.Emit(),Expected((32,.08f),(33,.68f),(36,jaw),(86,.85f),
@@ -241,6 +244,44 @@ internal static partial class Program
             } finally {module.Teardown();}
         }
     }
+
+    // Exercise the real v6 serializer with a time sequence, including the release.
+    // 42 ms is one time constant, so a step reaches 1-exp(-1) of its target.
+    private static void NativeMotion()
+    {
+        ResetData(); using var session = new NativeSession();
+        var source = new SnapshotSource(Snapshot(Face(MonotonicClock.Now)));
+        var module = ActiveModule(new(),true,true,source);
+        ulong seq=0;
+        void Pose(ulong ns,float measured,float x,float y,float length,float ex,float ey)
+        {
+            var wire=new byte[72]; "LFM1"u8.CopyTo(wire);
+            BinaryPrimitives.WriteInt32LittleEndian(wire.AsSpan(4),3);
+            BinaryPrimitives.WriteUInt64LittleEndian(wire.AsSpan(8),73);
+            BinaryPrimitives.WriteUInt64LittleEndian(wire.AsSpan(16),ns);
+            BinaryPrimitives.WriteInt32LittleEndian(wire.AsSpan(28),639);
+            float[] fields=[measured,Math.Max(0,-x),Math.Max(0,x),Math.Max(0,y),Math.Max(0,-y),.68f,.08f];
+            for(int i=0;i<fields.Length;i++)BinaryPrimitives.WriteSingleLittleEndian(wire.AsSpan(32+4*i),fields[i]);
+            double now=MonotonicClock.Now;
+            Check(UnifiedPicoModule.Protocol.HeadsetMouth.TryRead(wire,73,3,now,null,out var frame),"Motion LFM1");
+            source.Snapshot=Snapshot(Face(now,++seq,values:[(PicoShape.JawOpen,.32f)]))
+                with {DeviceMouth=frame,FaceSequence=(long)seq};
+            module.Update();
+            Bytes(session.Emit(),Expected((32,.08f),(33,.68f),(36,.32f),(86,length),
+                (87,Math.Max(0,ey)),(88,Math.Max(0,-ey)),(89,Math.Max(0,ex)),(90,Math.Max(0,-ex))),
+                $"Motion {ns} x={x} y={y}");
+        }
+        try {
+            Pose(1_000_000_000,.92f,.65f,0,.92f,.65f,0);
+            float factor=1-MathF.Exp(-1);
+            Pose(1_042_000_000,.92f,.65f,.30f,.9808f,.65f+.15f*factor,.8f*factor);
+            Pose(1_053_000_000,.80f,-.65f,-.30f,.952f,-.80f,-.80f);
+            Pose(1_064_000_000,0,0,0,0,0,0);
+            Pose(1_200_000_000,.80f,-.65f,.30f,.952f,-.80f,.80f);
+            Pose(1_211_000_000,.80f,.65f,-.30f,.952f,.80f,-.80f);
+        } finally {module.Teardown();}
+    }
+
 
     private static void NativeEyes()
     {

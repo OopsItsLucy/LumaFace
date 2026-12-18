@@ -22,10 +22,12 @@ public static class ConfigValidator
         if (config.FastUpStartPercent is < 0 or > 95 || config.FastUpFullPercent is < 5 or > 100 ||
             config.FastUpFullPercent - config.FastUpStartPercent < 5)
         {
-            log("Invalid LumaFace upward range. Restoring 5 to 23 percent.");
-            config.FastUpStartPercent = 5;
-            config.FastUpFullPercent = 23;
+            log("Invalid LumaFace upward range. Restoring 8 to 28 percent.");
+            config.FastUpStartPercent = 8;
+            config.FastUpFullPercent = 28;
         }
+        config.FastUpSmoothingMs = Integer(config.FastUpSmoothingMs, 0, 120, 42,
+            nameof(ModuleConfig.FastUpSmoothingMs), log);
         config.Tongue.Port = Integer(config.Tongue.Port, 1, 65535, 45682, "Tongue.Port", log);
         if (!Enum.IsDefined(config.Bridge.Transport)) { log($"Bridge.Transport={config.Bridge.Transport} 未知；使用 Udp。"); config.Bridge.Transport = BridgeTransport.Udp; }
         config.Bridge.IP = Address(config.Bridge.IP, null, "Bridge.IP", log);

@@ -129,9 +129,9 @@ Test("LFM1_diagonal_curve_keeps_axes_signed_bounded_and_independent",()=>{
     }
     var horizontal=HeadsetMouth.BalanceAxes(.55f,-.03f,.65f);
     Near(horizontal.X,.55f); Near(horizontal.Y,-.03f);
-    var upLeft=HeadsetMouth.BalanceAxes(-.50f,.25f,.67f);
+    var upLeft=HeadsetMouth.BalanceAxes(-.50f,.25f,.67f,5,23);
     Near(upLeft.X,-.80f); Near(upLeft.Y,.80f);
-    var upRight=HeadsetMouth.BalanceAxes(.95f,.25f,.95f);
+    var upRight=HeadsetMouth.BalanceAxes(.95f,.25f,.95f,5,23);
     Near(upRight.X,.95f); Near(upRight.Y,.893f);
     var downLeft=HeadsetMouth.BalanceAxes(-.50f,-.25f,.85f);
     Near(downLeft.X,-.80f); Near(downLeft.Y,-.80f);
@@ -139,11 +139,11 @@ Test("LFM1_diagonal_curve_keeps_axes_signed_bounded_and_independent",()=>{
     Near(neutral.X,0); Near(neutral.Y,0);
 });
 Test("LFM1_upward_start_range_limits_and_monotonic_response",()=>{
-    var light=HeadsetMouth.BalanceAxes(-.5f,.05f,.67f);
+    var light=HeadsetMouth.BalanceAxes(-.5f,.05f,.67f,5,23);
     Near(light.X,-.5f); Near(light.Y,.05f);
-    var medium=HeadsetMouth.BalanceAxes(-.5f,.14f,.67f);
+    var medium=HeadsetMouth.BalanceAxes(-.5f,.14f,.67f,5,23);
     Near(medium.X,-.65f); Near(medium.Y,.47f);
-    var full=HeadsetMouth.BalanceAxes(-.5f,.23f,.67f);
+    var full=HeadsetMouth.BalanceAxes(-.5f,.23f,.67f,5,23);
     Near(full.X,-.8f); Near(full.Y,.8f);
     foreach(var (start,end) in new[]{(0,5),(5,23),(12,40),(95,100)}) {
         float previous=0;
@@ -159,11 +159,212 @@ Test("LFM1_upward_start_range_limits_and_monotonic_response",()=>{
     }
     foreach(var (start,end) in new[]{(5,5),(-1,15),(60,101),(6,9),(30,12),(int.MinValue,int.MaxValue)}) {
         var config=ConfigValidator.Validate(new ModuleConfig{FastUpStartPercent=start,FastUpFullPercent=end},_=>{});
-        Check(config.FastUpStartPercent==5 && config.FastUpFullPercent==23);
+        Check(config.FastUpStartPercent==8 && config.FastUpFullPercent==28);
     }
     var custom=ConfigValidator.Validate(new ModuleConfig{FastUpStartPercent=12,FastUpFullPercent=32},_=>{});
     Check(custom.FastUpStartPercent==12 && custom.FastUpFullPercent==32);
 });
+// Real LFM1 bytes, including both Fast masks, keep the tests at the SDK boundary.
+// rawX and rawY are signed. Positive means right and up, respectively.
+TongueView Gesture(float profile,float x,float y,ulong ns=1_000_000_000,ulong session=1,
+    int valid=639,float roll=0) {
+    var wire=Lfm(sensor:ns,epoch:session,valid:valid);
+    float[] fields=[profile,Math.Max(0,-x),Math.Max(0,x),Math.Max(0,y),Math.Max(0,-y),
+        .95f,.02f,0,0,roll];
+    for(int i=0;i<fields.Length;i++) if((valid&(1<<i))!=0)
+        BinaryPrimitives.WriteSingleLittleEndian(wire.AsSpan(32+i*4),fields[i]);
+    Check(HeadsetMouth.TryRead(wire,session,3,200,null,out var frame)); return frame!.View!;
+}
+(float Length,float X,float Y) Display(UnifiedPicoTrackingModule module,float native,TongueView view) {
+    Call(module,"WriteWithTongue",Output(native),view);
+    Near(Weight(UnifiedExpressions.JawOpen),.23f);
+    Near(Weight(UnifiedExpressions.CheekPuffLeft),.95f);
+    Near(Weight(UnifiedExpressions.CheekPuffRight),.02f);
+    return (Weight(UnifiedExpressions.TongueOut),
+        Weight(UnifiedExpressions.TongueRight)-Weight(UnifiedExpressions.TongueLeft),
+        Weight(UnifiedExpressions.TongueUp)-Weight(UnifiedExpressions.TongueDown));
+}
+Test("LFM1_clearance_assist_reaches_past_lip_without_generating_a_neutral_pose",()=>{
+    Sentinel();
+    foreach(int valid in new[]{127,639}) {
+        foreach(float side in new[]{-1f,1f}) foreach(float vertical in new[]{-1f,1f}) {
+            var pose=Display(Module(),0,Gesture(.80f,.65f*side,.30f*vertical,valid:valid));
+            Near(pose.Length,.952f);Near(pose.X,.8f*side);Near(pose.Y,.8f*vertical);
+        }
+        var high=Display(Module(),0,Gesture(.95f,0,.33f,valid:valid));
+        Check(high.Length>=.95f);Near(high.X,0);Near(high.Y,.33f);
+        var straight=Display(Module(),.84f,Gesture(.94f,0,0,valid:valid));
+        Near(straight.Length,.84f); Near(straight.X,0);Near(straight.Y,0);
+        var horizontal=Display(Module(),0,Gesture(.78f,-.79f,0,valid:valid));
+        Near(horizontal.Length,.78f);Near(horizontal.X,-.79f);Near(horizontal.Y,0);
+        var speech=Display(Module(),0,Gesture(.92f,.12f,.17f,valid:valid));
+        Near(speech.Length,0);Near(speech.Y,0);
+        var shortPose=Display(Module(),0,Gesture(.34f,.78f,.73f,valid:valid));
+        Near(shortPose.Length,.34f);Near(shortPose.X,.78f);Near(shortPose.Y,0);
+    }
+    var roll=Display(Module(),0,Gesture(.71f,0,0,roll:.85f));
+    Near(roll.Length,.71f);Near(Weight(UnifiedExpressions.TongueRoll),.85f);
+    var capped=Module();Get<ModuleConfig>(capped,"config")!.LegacyExpressionCeiling=true;
+    Near(Display(capped,1,Gesture(1,.9f,.8f)).Length,.99f);
+});
+Test("LFM1_upward_response_uses_sensor_time_at_30_60_90_120_Hz_and_repeated_polls",()=>{
+    Sentinel();
+    foreach(int hz in new[]{30,60,90,120}) {
+        var module=Module();
+        const ulong start=1_000_000_000;
+        var rest=Display(module,.92f,Gesture(.92f,.65f,0,start));
+        Near(rest.Length,.92f);Near(rest.X,.65f);Near(rest.Y,0);
+        float previous=0;
+        for(int i=1;i<=hz/10;i++) {
+            ulong elapsed=(ulong)i*1_000_000_000/(ulong)hz;
+            var step=Gesture(.92f,.65f,.30f,start+elapsed);
+            var result=Display(module,0,step);
+            Near(result.Y,.8f*(1f-MathF.Exp(-(elapsed*1e-6f)/42f)));
+            Check(result.Y>previous && result.Y<.8f);
+            Check(result.X>=.65f && result.X<=.8f);
+            for(int repeat=0;repeat<6;repeat++) {
+                var duplicate=Display(module,0,step);
+                Near(duplicate.X,result.X); Near(duplicate.Y,result.Y);Near(duplicate.Length,result.Length);
+            }
+            previous=result.Y;
+        }
+        Check(previous>.72f && previous<.74f);
+        var down=Display(module,0,Gesture(.92f,-.65f,-.30f,start+112_000_000));
+        Near(down.Y,-.80f);Near(down.X,-.80f);
+        Near(Weight(UnifiedExpressions.TongueRight),0);Near(Weight(UnifiedExpressions.TongueUp),0);
+        var release=Display(module,0,Gesture(0,0,0,start+124_000_000));
+        Near(release.Length,0);Near(release.X,0);Near(release.Y,0);
+    }
+});
+Test("LFM1_upward_history_ends_at_gaps_epoch_rewinds_expiry_and_mode_changes",()=>{
+    Sentinel();
+    foreach(string scenario in new[]{"gap","epoch","rewind","expired","native","external","standard","disabled","stop"}) {
+        var module=Module();
+        Display(module,.92f,Gesture(.92f,.65f,0));
+        var step=Gesture(.92f,.65f,.30f,1_011_000_000);
+        Check(Display(module,.92f,step).Y<.2f);
+        ulong next=1_022_000_000,session=1;
+        switch(scenario) {
+            case "gap":next=1_111_000_000;break;
+            case "epoch":session=2;break;
+            case "rewind":next=1_009_000_000;break;
+            case "expired":
+                Call(module,"Write",Output(.12f));
+                Near(Weight(UnifiedExpressions.TongueOut),.12f);
+                Near(Weight(UnifiedExpressions.TongueUp),0);break;
+            case "native":
+                var native=Display(module,.21f,Gesture(0,.65f,.3f,valid:638));
+                Near(native.Length,.21f);Near(native.Y,.30f);break;
+            case "external":
+                var ext=Display(module,.21f,step with {Status="external"});
+                Near(ext.Length,.92f);Near(ext.Y,.30f);break;
+            case "standard":
+                var std=Display(module,.21f,Gesture(.73f,.65f,.3f,valid:1023));
+                Near(std.Length,.73f);Near(std.Y,.30f);break;
+            case "disabled":
+                var config=Get<ModuleConfig>(module,"config")!;
+                config.EnhanceFastDiagonals=false;
+                var raw=Display(module,.75f,step);
+                Near(raw.Length,.92f);Near(raw.Y,.30f);
+                config.EnhanceFastDiagonals=true;break;
+            case "stop":Call(module,"StopSources");break;
+        }
+        Near(Display(module,0,Gesture(.92f,.65f,.3f,next,session)).Y,.8f);
+    }
+});
+Test("LFM1_jitter_supports_a_live_profile_only_until_release_reversal_or_dropout",()=>{
+    Sentinel();
+    foreach(float sign in new[]{-1f,1f}) {
+        var module=Module();
+        for(int i=0;i<128;i++) {
+            // Vary the vertical input around the old extension fade. These are
+            // constructed signals, not frames taken from a particular wearer.
+            float y=sign*(.30f+.06f*MathF.Sin(i*1.33f));
+            var step=Gesture(.95f,0,y,1_000_000_000+(ulong)i*11_111_111);
+            var held=Display(module,0,step);
+            Check(held.Length>.90f && held.Y*sign>.2f);Near(held.X,0);
+            Near(Display(module,0,step).Length,held.Length);
+        }
+        // A low sample during a strong pose must not lose all extension.
+        Display(module,0,Gesture(.95f,0,.65f*sign,2_422_222_222));
+        var dip=Display(module,0,Gesture(.95f,0,.10f*sign,2_433_333_333));
+        Check(dip.Length>.89f);
+        var opposite=Display(module,0,Gesture(.95f,0,-.10f*sign,2_444_444_444));
+        Near(opposite.Length,0);Near(opposite.Y,0);
+        Display(module,0,Gesture(.95f,0,.65f*sign,2_455_555_555));
+        var retract=Display(module,0,Gesture(0,0,.65f*sign,2_466_666_666));
+        Near(retract.Length,0);Near(retract.Y,0);
+        Display(module,0,Gesture(.95f,0,.65f*sign,2_477_777_777));
+        var neutral=Display(module,0,Gesture(.95f,0,0,2_488_888_888));
+        Near(neutral.Length,0);Near(neutral.Y,0);
+        Display(module,0,Gesture(.95f,0,.65f*sign,2_500_000_000));
+        var gap=Display(module,0,Gesture(.95f,0,.10f*sign,2_620_000_000));
+        Near(gap.Length,0);Near(gap.Y,0);
+    }
+});
+Test("LFM1_90Hz_up_ramp_reduces_largest_step_and_keeps_final_diagonal",()=>{
+    Sentinel();var module=Module();
+    float previous=0,largest=0;
+    for(int i=0;i<60;i++) {
+        float y=Math.Clamp((i-8)*.075f,0f,.3f);
+        var current=Display(module,.90f,Gesture(.92f,.65f,y,1_000_000_000+(ulong)i*11_111_111));
+        Check(current.Y+.00001f>=previous);
+        largest=Math.Max(largest,current.Y-previous);previous=current.Y;
+    }
+    Check(largest>.13f && largest<.15f);
+    Near(previous,.8f);
+    Near(Weight(UnifiedExpressions.TongueRight),.8f);
+    Near(Weight(UnifiedExpressions.TongueLeft),0);
+});
+
+Test("LFM1_motion_settings_support_065_rollback_and_old_config_files",()=>{
+    Sentinel();
+    var module=Module();var config=Get<ModuleConfig>(module,"config")!;
+    Check(config.FastUpSmoothingMs==42 && config.GuardFastTongueLip);
+    Check(config.FastUpStartPercent==8 && config.FastUpFullPercent==28);
+    var gentle=Display(module,0,Gesture(.93f,-.5f,.14f));
+    Near(gentle.Y,.28256f);Near(gentle.X,-.5648f);
+    config.GuardFastTongueLip=false;config.FastUpSmoothingMs=0;
+    config.FastUpStartPercent=5;config.FastUpFullPercent=23;
+    var old=Display(module,0,Gesture(.93f,-.5f,.14f,1_011_000_000));
+    Near(old.Length,.93f);Near(old.X,-.65f);Near(old.Y,.47f);
+    config.GuardFastTongueLip=true;config.CombineFastTongueOut=false;
+    Near(Display(module,.94f,Gesture(.71f,.8f,.55f)).Length,.71f);
+    foreach(int ms in new[]{-1,121,int.MaxValue,int.MinValue,0,42,120}) {
+        var c=ConfigValidator.Validate(new ModuleConfig{FastUpSmoothingMs=ms},_=>{});
+        Check(c.FastUpSmoothingMs==(ms is >=0 and <=120 ? ms : 42));
+    }
+    string temp=Path.GetTempFileName();
+    try {
+        const string previous="{\"ConfigVersion\":1,\"FastUpStartPercent\":7,\"FastUpFullPercent\":26}";
+        File.WriteAllText(temp,previous);
+        var c=ConfigStore.ReadOnly(temp,_=>{});
+        Check(c.FastUpStartPercent==7 && c.FastUpFullPercent==26 && c.FastUpSmoothingMs==42 && c.GuardFastTongueLip);
+        Check(File.ReadAllText(temp)==previous);
+    } finally {File.Delete(temp);}
+});
+Test("LFM1_motion_grid_is_bounded_symmetric_and_preserves_input_signs_and_native_floor",()=>{
+    var cfg=new ModuleConfig();
+    var motion=new UnifiedPicoModule.Mapping.FastTongueMotion();
+    foreach(float rawX in new[]{-.98f,-.56f,-.35f,0f,.35f,.56f,.98f})
+    foreach(float rawY in new[]{-1f,-.5f,-.22f,-.05f,0f,.05f,.14f,.22f,.33f,.5f,1f}) {
+        float previous=0;
+        for(int i=0;i<=100;i++) {
+            float value=i*.01f;
+            var pose=Gesture(value,rawX,rawY);
+            motion.Reset();
+            var a=motion.Map(pose.Mouth!,value,cfg);
+            motion.Reset();
+            var b=motion.Map(Gesture(value,-rawX,rawY).Mouth!,value,cfg);
+            Check(a.Length>=value && a.Length<=1 && a.Length<=value+.22001f && a.Length+.00001f>=previous);
+            Check(Math.Abs(a.X)<=1 && Math.Abs(a.Y)<=1);
+            Check((a.X==0 || Math.Sign(a.X)==Math.Sign(rawX)) && (a.Y==0 || Math.Sign(a.Y)==Math.Sign(rawY)));
+            Near(a.Length,b.Length);Near(a.X,-b.X);Near(a.Y,b.Y);
+            previous=a.Length;
+        }
+    }
+});
+
 Test("LFM1_parser_epochs_masks_bad_numbers_stale_and_replay",()=>{
     var b=Lfm();
     Check(HeadsetMouth.TryRead(b,1,3,200,null,out var first));

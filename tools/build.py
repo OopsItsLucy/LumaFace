@@ -287,6 +287,11 @@ def main():
         native(emu)
     if target in {"all", "receiver", "test", "emulator-build"}:
         receiver()
+    if target == "receiver":
+        # A Windows mapping change never needs Android keys, model weights,
+        # firmware libraries, or an installation on a connected headset.
+        run(sys.executable, "packaging/package.py", "--receiver-only",
+            "--pc", MODULE, "--out", ROOT / "dist")
     if target in {"all", "test"}:
         host_tests()
     if emu:

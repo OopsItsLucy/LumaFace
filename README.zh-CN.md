@@ -1,22 +1,28 @@
 ![LumaFace · PICO 4 Pro 与 VRCFaceTracking](docs/images/lumaface.svg)
 
-[English](README.md) · [Deutsch](README.de.md) · **简体中文** &nbsp; / &nbsp; **[下载 1.0.1-test.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.1)** · [测试报告](docs/TESTS.md) · [构建指南](docs/BUILD.md)
+[English](README.md) · [Deutsch](README.de.md) · **简体中文** &nbsp; / &nbsp; **[下载测试版 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2)** · [测试报告](docs/TESTS.md) · [构建指南](docs/BUILD.md)
 
 # 适用于 PICO 4 Pro 的 LumaFace
 
 试试只鼓起左脸颊，再换到右边，或者把舌头伸向右上方。LumaFace 在头显上分析嘴部红外图像，把眼动、面部、舌头和左右脸颊的追踪数值直接发给 VRCFaceTracking。电脑端保留平时使用的 PCVR 串流软件和 VRCFT 即可，无需启动 PC Studio 或额外的训练工具。
 
+## 测试版 2 · 让舌尖上抬更平滑
+
+电脑端接收模块 **0.6.6** 让舌尖更平滑地上抬，并根据伸舌幅度调节弯曲角度，减少嘴唇遮挡。相机模型仍在 PICO 上运行。VRCFT 只处理追踪数值，可关闭新功能。目前已完成模拟测试，仍需在 VRChat 中实际验证。[调整响应](packaging/RECEIVER.md)。
+
+**[↓ Windows 接收模块 · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)**
+
 ## 已安装 LumaFace？只需更新电脑端接收模块
 
 请保留头显上能正常工作的 APK 和 Magisk 模块。**修复伸舌问题只需更新 Windows 端的 ZIP。** 首个 Beta 1 和本次 1.0.1-test.1 的配套头显文件均可使用。
 
-1. 备份接收模块设置。在 VRCFaceTracking 中直接导入 **LumaFace-VRCFT-0.6.5.zip**，无需解压。从系统托盘彻底退出 VRCFT，再重新启动，确认模块显示为 **LumaFace · Unified PICO 0.6.5**。
+1. 备份接收模块设置。在 VRCFaceTracking 中直接导入 **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip)**，无需解压。从系统托盘彻底退出 VRCFT，再重新启动，确认模块显示为 **LumaFace · Unified PICO 0.6.6**。
 2. 选择**快速配置**。在新版 APK 的设置中关闭**使用 PICO 原生伸舌幅度**，以便同时发送两组测量值。Beta 1 已默认发送两组数据。无须重新校准。使用无线网络时请关闭**仅限 USB**。
-3. 在镜子前先把舌头向前伸直，再慢慢移向右上方，最后放松。检查舌头能否保持伸出、向上抬起再收回。也试试纯水平移动，观察是否出现意外上翘。
+3. 在镜子前先水平移动舌头，然后慢慢斜向上移动。换一侧再试，然后斜向下收回。留意嘴唇附近是否出现断层或舌尖意外上翘。最后正常说几句话。
 
-头显负责分析相机图像。在舌头明显偏向一侧或卷起时，VRCFT 模块会结合两组伸舌幅度。斜向动作的向上分量不超过 5% 时保持原值，随后平滑增强，到 23% 时达到完整增强。张嘴程度不会改变这条曲线。[调整增强范围或关闭方向增强](packaging/RECEIVER.md)。
+[旧版接收模块 0.6.5](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip)
 
-**首次安装？** 下表列出了三个安装文件。请配对使用同一次签名构建的 APK 和 Magisk ZIP。Magisk 压缩包内的说明早于本次 Windows 模块更新，电脑端请按本指南使用 **0.6.5**。
+**首次安装？** 下表列出了三个安装文件。请配对使用同一次签名构建的 APK 和 Magisk ZIP。Magisk 压缩包内的说明早于本次 Windows 模块更新，电脑端请按本指南使用 **0.6.6**。
 
 **安装前请注意** · PicoET 基于固件 5.13.7。在一台系统显示 5.13.8 的 PICO 4 Pro 上，两项系统库校验均通过。其他版本仍须单独验证。一次重启时出现黑屏，使用电源键重新启动后恢复，随后单独重启了追踪服务。黑屏原因尚未确定。请先备份原版 Magisk ZIP 并检查固件。[测试报告](docs/TESTS.md)
 
@@ -28,10 +34,10 @@
 
 | 测试版文件 | 用途 |
 | --- | --- |
-| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-1.0.1-test.1.apk) | 在 PICO 上安装，先检查固件。 |
-| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-Magisk-1.0.1-test.1.zip) | 覆盖更新 PicoET-Enhance。仅向与本安装包匹配的 APK 提供本地相机帧。 |
-| [`LumaFace-VRCFT-0.6.5.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip) | 在电脑端用 VRCFaceTracking 直接导入 ZIP。 |
-| [`SHA256SUMS-1.0.1-test.1-PC-0.6.5.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/SHA256SUMS-1.0.1-test.1-PC-0.6.5.txt) | 用于核对以上三个文件。 |
+| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-1.0.1-test.1.apk) | 在 PICO 上安装，先检查固件。 |
+| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-Magisk-1.0.1-test.1.zip) | 覆盖更新 PicoET-Enhance。仅向与本安装包匹配的 APK 提供本地相机帧。 |
+| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/LumaFace-VRCFT-0.6.6.zip) | 在电脑端用 VRCFaceTracking 直接导入 ZIP。 |
+| [`SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.2/SHA256SUMS-1.0.1-test.2-PC-0.6.6.txt) | 用于核对以上三个文件。 |
 
 ## 安装步骤
 
@@ -98,7 +104,7 @@
 
 建议在 PCVR 串流几分钟后再次观察。VRCFT 和 VRChat 各有自己的更新节奏，每秒发送 90 次并不保证虚拟形象每秒可见 90 次更新。
 
-在一名用户的 VRChat 镜子测试中，结合两组测量值后，舌头向侧面移动时也能保持伸出。上翘幅度仍会受到个人校准和虚拟形象的影响。
+在旧版本的 VRChat 镜子测试中，结合两组测量值后，舌头向侧面移动时也能保持伸出。上翘幅度仍会受到个人校准和虚拟形象的影响。
 
 <details>
 <summary><strong>常见问题</strong></summary>

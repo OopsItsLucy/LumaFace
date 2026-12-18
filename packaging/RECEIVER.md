@@ -1,37 +1,54 @@
-# LumaFace · Unified PICO 0.6.5
+# LumaFace · Unified PICO 0.6.6
 
-**DE** · Diese Fassung verstärkt im Schnellprofil die schwächere Richtung bei Diagonalen. Rein waagerechte und senkrechte Signale bleiben erhalten. Die Kurve basiert auf Messungen einer Person. Bei unerwünschten Diagonalen lässt sie sich in der Empfängerdatei UnifiedPicoModule.json über `EnhanceFastDiagonals` = `false` abschalten. Die kombinierte Länge bleibt verfügbar.
+**Windows · VRCFaceTracking 5.4.5 / 6 · [Test 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2)**
 
-**EN** · This receiver boosts the weaker axis during a diagonal Fast profile pose. Pure horizontal and vertical input stays unchanged. The curve is based on one wearer's signals. Set `EnhanceFastDiagonals` to `false` in UnifiedPicoModule.json to disable it while keeping combined extension.
-
-**简体中文** · 本版本在快速配置中增强斜向动作较弱的分量，保留纯水平或垂直动作。曲线根据一名用户的数据调节。将 UnifiedPicoModule.json 中的 `EnhanceFastDiagonals` 设为 `false` 即可关闭方向增强，同时保留双路伸舌幅度。
-
-## Anpassen · Adjust · 调节
-
-**DE** · Die Aufwärtsverstärkung setzt bei seitlich ausgestreckter Zunge jetzt später und gleichmäßiger ein. Die Kieferöffnung ändert die Kurve nicht mehr. Die PICO-Einstellungen bleiben gleich. Optional kannst du bei geschlossenem VRCFaceTracking in der installierten Datei UnifiedPicoModule.json zwei Werte anpassen. FastUpStartPercent (5) legt den Beginn fest, FastUpFullPercent (23) die volle Verstärkung. 8 und 28 wirken zurückhaltender. Die Werte gelten für alle Avatare und müssen mindestens fünf Prozentpunkte auseinanderliegen.
-
-**EN** · Upward assistance now starts later on sideways movements and is independent of jaw opening. With VRCFT closed, you can optionally adjust FastUpStartPercent (5) and FastUpFullPercent (23) in the installed UnifiedPicoModule.json. Try 8 and 28 for a gentler response. These settings apply to all avatars. Leave at least five percentage points between them.
-
-**简体中文** · 侧向伸舌时向上增强的起点已延后，不再随下颌开合变化。若需要微调，请退出 VRCFT 后编辑模块内的 UnifiedPicoModule.json。FastUpStartPercent（默认 5）为增强起点，FastUpFullPercent（默认 23）为完全增强点。8 和 28 会更柔和。此设置适用于所有虚拟形象，两项至少相差 5 个百分点。
+[Deutsch](#deutsch) · [English](#english) · [简体中文](#简体中文)
 
 ## Deutsch
 
-Nur für den Windows-PC. Die PICO kann mit der bisherigen Kombination aus APK und Magisk weiterlaufen. Installiere diese ZIP vollständig in VRCFaceTracking und beende das Programm danach auch im Infobereich. Starte VRCFaceTracking neu. Nur ein PICO-Modul sollte die Augen und das Gesicht steuern. Die vorhandene Konfiguration vorher sichern.
+Bei schrägen Bewegungen kann die Zunge hinter der Lippe verschwinden. Version 0.6.6 stimmt die Länge und den Winkel aufeinander ab. Sie hebt die Zungenspitze sanfter an und nimmt den Winkel zurück, wenn du die Zunge einziehst. Das Ergebnis hängt vom Avatar ab. Die Prüfung in VRChat steht noch aus.
 
-Lass das **Schnellprofil** aktiv. Falls der Schalter vorhanden ist, schalte **Zungenlänge von PICO** aus. So liefert die Brille beide Längenmessungen. Die PICO misst die Länge geradeaus. Wenn das Profil eine deutliche Richtung oder eine eingerollte Zunge erkennt, kann der Empfänger den stärkeren der beiden gemessenen Werte übernehmen. Zum Vergleichen schaltest du „Zungenlänge von PICO“ wieder ein. Keine neue Kalibrierung, kein Neustart der Brille.
+1. Lass die funktionierende APK und das dazugehörige Magisk-Modul auf der PICO. Sichere eigene PC-Einstellungen. Importiere **LumaFace-VRCFT-0.6.6.zip** unentpackt in VRCFaceTracking über **Module → Install Module from ZIP**. Beende VRCFT auch im Infobereich neben der Uhr und starte es erneut.
+2. Aktiviere nur einen Empfänger für Augen und Gesicht. Wähle **Schnellprofil** auf der Brille und schalte **Zungenlänge von PICO** aus, falls vorhanden. So sendet die PICO beide Längenmessungen. Für WLAN bleibt **Nur per USB** aus. Du kannst dein Profil weiterverwenden.
+3. Probiere vor einem Spiegel erst waagerecht, dann schräg nach oben. Gehe langsam schräg nach unten und zieh die Zunge ein. Achte auf Lücken an der Lippe und ungewollte Bewegungen beim Sprechen.
+
+**Feineinstellung** · Beende VRCFT vor Änderungen an der installierten `UnifiedPicoModule.json`. `FastUpSmoothingMs` steuert die Glättung. Probiere 25 für schnellere Reaktion oder 55 für weichere Bewegungen. `GuardFastTongueLip` auf `false` schaltet die Längen- und Winkelkorrektur aus. Bei einem zu starken Effekt genügt diese eine Änderung. Die Parameter gelten für alle Avatare. [Zurück zu 0.6.5](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip).
 
 ## English
 
-Windows receiver only. Keep the existing paired APK and Magisk module. Back up your receiver settings, import this ZIP intact in VRCFaceTracking, quit it from the tray and relaunch. Only one PICO receiver should own eyes and face.
+The tongue can disappear behind the lip during a diagonal pose. Version 0.6.6 coordinates extension with tilt, softens upward movement and relaxes the bend during withdrawal. Results depend on the avatar. In-game verification is pending.
 
-Select **Fast profile**. If available, switch **Use PICO tongue extension** off to send both measurements. PICO supplies straight extension. For pronounced directions or roll the receiver can use the stronger of two lengths measured on the headset. Turn the switch back on to compare with native length. No calibration or headset restart is required.
+1. Keep the working APK and its matching Magisk module. Back up any custom PC settings. In VRCFaceTracking, choose **Modules → Install Module from ZIP** and select **LumaFace-VRCFT-0.6.6.zip** intact. Quit VRCFT from the tray and relaunch.
+2. Use one receiver for eyes and face. Select **Fast profile** on the headset. Turn **Use PICO tongue extension** off if available to send both measurements. Leave **USB only** off for Wi-Fi. Keep your saved calibration.
+3. In a mirror, move horizontally, then diagonally up. Slowly move diagonally down and retract. Watch the lip line for gaps. Check that the tongue stays at rest during speech.
+
+**Tuning** · Quit VRCFT before editing the installed `UnifiedPicoModule.json`. Try `FastUpSmoothingMs` at 25 for a faster lift or 55 for a softer one. If the tongue extends too far, set `GuardFastTongueLip` to `false` to disable length and clearance adjustments. Settings apply to every avatar. [Return to 0.6.5](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip).
 
 ## 简体中文
 
-仅更新 Windows 端的接收模块。保留头显上原来配套的 APK 和 Magisk 模块。先备份接收配置，再将完整 ZIP 导入 VRCFaceTracking，随后从系统托盘彻底退出并重新启动。请只启用一个 PICO 接收模块来负责眼动和面部追踪。
+斜向伸舌时，舌头有时会被嘴唇挡住。0.6.6 会协调伸舌幅度和倾斜角度，让舌尖更平滑地上抬，并在收回时逐渐减小弯曲幅度。效果取决于虚拟形象，仍需在 VRChat 中实际验证。
 
-选择**快速配置**。若存在**使用 PICO 原生伸舌幅度**开关，请将其关闭，以便传送两组测量值。直伸时使用 PICO 原生幅度。方向或卷舌明显时，接收器可以使用头显测得的两个幅度中较大的一个。重新打开开关即可对比原生幅度。无需重新校准或重启头显。
+1. 保留头显上能正常使用的 APK 和配套 Magisk 模块。先备份自定义的电脑端设置。在 VRCFaceTracking 的模块管理中选择 **Install Module from ZIP**，直接导入 **LumaFace-VRCFT-0.6.6.zip**，无需解压。从系统托盘彻底退出 VRCFT 后再启动。
+2. 眼动和面部追踪只启用一个接收模块。在头显上选择**快速配置**。若有**使用 PICO 原生伸舌幅度**开关，请将其关闭，以便传送两组测量值。使用无线网络时关闭**仅限 USB**。无需重新校准。
+3. 在镜子前先水平移动舌头，然后斜向上，再慢慢斜向下并收回。留意嘴唇附近是否出现断层，说话时舌头是否会意外伸出。
 
-## Compatibility
+**微调** · 先退出 VRCFT，再编辑已安装的 `UnifiedPicoModule.json`。将 `FastUpSmoothingMs` 设为 25 可加快上抬速度，设为 55 可让动作更柔和。若伸舌幅度过大，可将 `GuardFastTongueLip` 设为 `false` 以关闭长度和角度补偿。设置对所有虚拟形象生效。[回到 0.6.5](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip)。
 
-This release works with the original LumaFace Beta 1 Fast profile and the 1.0.1-test.1 paired set. Keep camera broadcasting off and use a trusted private network. The UDP tracking stream is unencrypted. This ZIP starts no separate inference process and contains no Android or Magisk installer. Receiver 0.6.5 retries an interrupted active UDP subscription after two seconds of silence. Actual recovery depends on the network and headset.
+## Settings · Einstellungen · 设置
+
+| `UnifiedPicoModule.json` | Default · Standard · 默认值 | Range · Bereich · 范围 |
+| --- | ---: | --- |
+| `FastUpStartPercent` | 8 | 0–95 |
+| `FastUpFullPercent` | 28 | 5–100 |
+| `FastUpSmoothingMs` | 42 | 0–120 · 0 = off / aus / 关闭 |
+| `GuardFastTongueLip` | true | true / false |
+| `EnhanceFastDiagonals` | true | true / false |
+| `CombineFastTongueOut` | true | true / false |
+
+**DE** · Zwischen Beginn und voller Verstärkung müssen mindestens fünf Prozentpunkte liegen. Für die Kurve aus 0.6.5 wähle der Reihe nach `5`, `23`, `0`, `false`, `true`, `true`. Mit `EnhanceFastDiagonals=false` bleiben die vom Profil gemeldeten Richtungen unverändert, die kombinierte Länge bleibt verfügbar.
+
+**EN** · Leave at least five percentage points between start and full. To match 0.6.5, set the rows above to `5`, `23`, `0`, `false`, `true`, `true` in order. With `EnhanceFastDiagonals=false` the profile directions pass through unchanged and combined extension remains available.
+
+**中文** · 起点和完全增强点至少相差 5 个百分点。如需复现 0.6.5 的响应，请按表格顺序依次设为 `5`、`23`、`0`、`false`、`true`、`true`。将 `EnhanceFastDiagonals` 设为 `false` 可保留原始方向和双路伸舌幅度。
+
+**Compatibility** · Works with the Beta 1 or 1.0.1-test.1 headset pair. Keep the camera broadcast disabled. The tracking stream uses unauthenticated UDP on a trusted private network. The receiver runs inside VRCFT. It contains no Android or Magisk installer and starts no separate inference process.

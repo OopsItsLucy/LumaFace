@@ -5,8 +5,10 @@
   "DisableFaceTracking": false,
   "CombineFastTongueOut": true,
   "EnhanceFastDiagonals": true,
-  "FastUpStartPercent": 5,
-  "FastUpFullPercent": 23,
+  "FastUpStartPercent": 8,
+  "FastUpFullPercent": 28,
+  "FastUpSmoothingMs": 42,
+  "GuardFastTongueLip": true,
   "Bridge": {
     "Transport": "Udp",
     "IP": null,

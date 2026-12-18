@@ -14,8 +14,12 @@ public sealed class ModuleConfig
     public bool EnhanceFastDiagonals { get; set; } = true;
     // Percent of measured upward motion, not percent of the avatar's range.
     // These are receiver settings. They never alter the profile stored on the headset.
-    public int FastUpStartPercent { get; set; } = 5;
-    public int FastUpFullPercent { get; set; } = 23;
+    public int FastUpStartPercent { get; set; } = 8;
+    public int FastUpFullPercent { get; set; } = 28;
+    // Time constant of the positive-Y filter, in headset milliseconds. Zero bypasses it.
+    public int FastUpSmoothingMs { get; set; } = 42;
+    // Only active with both combined extension and direction enhancement.
+    public bool GuardFastTongueLip { get; set; } = true;
     public BridgeSettings Bridge { get; set; } = new();
     public StreamingSettings Streaming { get; set; } = new();
     public TongueSettings Tongue { get; set; } = new();
