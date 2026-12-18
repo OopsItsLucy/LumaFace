@@ -1,0 +1,21 @@
+<resources>
+    <string name="stop">Stoppen</string>
+    <string name="notification_channel">Gesichts- und Augentracking</string>
+    <string name="notification_active">Tracking aktiv. Zum Anzeigen oder Stoppen antippen.</string>
+    <string name="notification_connected">Mit %1$s verbunden. Zum Anzeigen oder Stoppen antippen.</string>
+    <string name="notification_awaiting_sub">%1$s gefunden · warte auf die Kanalauswahl in VRCFT.</string>
+    <string name="notification_send_recovering">Verbindung unterbrochen. Neuer Versuch …</string>
+    <string name="notification_gaze">Separate Blickübertragung aktiv.</string>
+    <string name="notification_gaze_avatar_enhance_face">Blickübertragung aktiv · Mund in PicoET-Enhance deaktiviert.</string>
+    <string name="notification_gaze_waiting">Blickübertragung aktiv · warte auf neue Daten.</string>
+    <string name="notification_waiting">Bereit · warte auf die Verbindung zum PC.</string>
+    <string name="notification_paused">Pausiert · lokale Übertragung ausgeschaltet.</string>
+    <string name="notification_paused_enhance">Pausiert · Mund in PicoET-Enhance deaktiviert.</string>
+    <string name="notification_paused_enhance_face">Pausiert · Mund in PicoET-Enhance deaktiviert.</string>
+    <string name="notification_connected_enhance_eye">Mit %1$s verbunden · Augenmimik in PicoET-Enhance aus.</string>
+    <string name="notification_connected_enhance_face">Augen an %1$s · Mund in PicoET-Enhance aus.</string>
+    <string name="notification_connected_enhance_both">Augen an %1$s · Mimik in PicoET-Enhance aus.</string>
+    <string name="notification_paused_no_common">Pausiert · kein gemeinsamer Kanal mit VRCFT.</string>
+    <string name="notification_paused_gaze_eye_off">Pausiert · Blickübertragung angefordert und lokal deaktiviert.</string>
+    <string name="notification_error">Trackingfehler oder neuer Versuch. Für Details antippen.</string>
+</resources>

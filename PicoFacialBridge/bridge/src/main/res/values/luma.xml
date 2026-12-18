@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lf_check">Firmware check</string>
+    <string name="lf_compatible">Files match</string>
+    <string name="lf_mismatch">Check failed</string>
+    <string name="lf_checking">Checking the PICO libraries…</string>
+    <string name="lf_close">Close</string>
+    <string name="lf_back">Back</string>
+    <string name="lf_options">Options</string>
+    <string name="lf_settings">Settings</string>
+    <string name="lf_help">Help</string>
+    <string name="lf_setup_help">Setup &amp; help</string>
+    <string name="lf_connection">CONNECTION</string>
+    <string name="lf_ready">Ready to start</string>
+    <string name="lf_start">Start tracking</string>
+    <string name="lf_permissions">Open permissions</string>
+    <string name="lf_open_permissions">Open app permissions in PICO settings.</string>
+    <string name="lf_extras">TONGUE &amp; CHEEKS</string>
+    <string name="lf_standard">Standard</string>
+    <string name="lf_fast">Fast profile</string>
+    <string name="lf_enroll">Set up fast profile</string>
+    <string name="lf_preview">Live preview</string>
+    <string name="lf_eyes">Eyes</string>
+    <string name="lf_mouth">Mouth</string>
+    <string name="lf_camera">Camera</string>
+    <string name="lf_extra">Extra</string>
+    <string name="lf_auto_wifi">Automatic Wi-Fi discovery</string>
+    <string name="lf_connected">Connected to VRCFT</string>
+    <string name="lf_searching">Looking for VRCFT…</string>
+    <string name="lf_ready_detail">Start tracking and open VRCFaceTracking on your PC.</string>
+    <string name="lf_starting">Starting tracking…</string>
+    <string name="lf_preparing">Connecting to the PICO tracking service.</string>
+    <string name="lf_missing_permission">Permissions needed</string>
+    <string name="lf_grant">Allow both eye and face tracking in PICO app permissions.</string>
+    <string name="lf_failed">Tracking could not start</string>
+    <string name="lf_port_busy">Port in use. Stop the original PicoFacialBridge and try again.</string>
+    <string name="lf_no_wifi">Connect your headset and PC to the same local network.</string>
+    <string name="lf_no_service">The PICO tracking service is unavailable on this firmware.</string>
+    <string name="lf_issue">Check the PICO permissions. Open Diagnostics in Settings for details.</string>
+    <string name="lf_background">Tracking runs in the background. You can switch to Virtual Desktop now.</string>
+    <string name="lf_select_vrcft">Select LumaFace for eyes and face in VRCFaceTracking. Both devices must be on the same network.</string>
+    <string name="lf_wait_sensor">Waiting for sensors</string>
+    <string name="lf_wear">Put on the headset and enable eye and face tracking in PICO settings.</string>
+    <string name="lf_blocked">PicoET has mouth tracking turned off. Enable it for face tracking.</string>
+    <string name="lf_wait_pc">Waiting for PC</string>
+    <string name="lf_standby">Cameras paused. VRCFaceTracking will reconnect when it starts again.</string>
+    <string name="lf_unsubscribed">Face tracking is not subscribed. Check the switches here and in VRCFT.</string>
+    <string name="lf_unstable">Unstable connection. LumaFace is trying again.</string>
+    <string name="lf_stop">Stop tracking</string>
+    <string name="lf_launching">Starting…</string>
+    <string name="lf_enhanced">PicoET active</string>
+    <string name="lf_native">PICO native</string>
+    <string name="lf_idle">Inactive</string>
+    <string name="lf_reenroll">Recalibrate fast profile</string>
+    <string name="lf_model_note">Pretrained model with no setup. Its frame rate depends on available processing power.</string>
+    <string name="lf_fast_note">Your profile processes new camera frames on the headset, targeting up to 90 Hz.</string>
+    <string name="lf_native_note">Using native PICO data only.</string>
+    <string name="lf_waiting">Waiting</string>
+    <string name="lf_active">Active</string>
+    <string name="lf_tongue_wait">Tongue   –     ·     Roll   –</string>
+    <string name="lf_tongue_value">Tongue out</string>
+    <string name="lf_roll_value">Roll</string>
+    <string name="lf_guide_note">The bars show each cheek. The dot follows the tip of your tongue, including diagonals.</string>
+    <string name="lf_choose_mode">PICO only. Choose Standard or Fast profile for extra expressions.</string>
+    <string name="lf_paused_camera">The mouth camera pauses when face tracking is not requested.</string>
+    <string name="lf_missing_camera">No local camera signal. Check that the matching LumaFace Magisk module is installed and restart the headset.</string>
+    <string name="lf_waiting_camera">Waiting for the local mouth camera…</string>
+    <string name="lf_timing">%1$.2f ms per frame   ·   %2$d Hz extra results sent to VRCFT\nBars show your cheeks. The dot follows your tongue.</string>
+    <string name="lf_fast_intro">Your fast profile</string>
+    <string name="lf_consent_profile">Wear your headset the way you do when playing. You will show each expression once in just under a minute. Left and right are from your point of view.\n\nThe app saves a personal profile in private app storage. It contains features derived from camera images. You can delete it at any time.</string>
+    <string name="lf_calibrate">Calibrate</string>
+    <string name="lf_cancel">Cancel</string>
+    <string name="lf_license_title">Mouth model on PICO</string>
+    <string name="lf_consent_model">LumaFace includes Wolala’s pretrained model under the DINOv3 License. Camera images stay on the headset. Only tracking data goes to VRCFT over your local network.\n\nBy choosing “Accept” you agree to the DINOv3 License for this model. You can also use native PICO tracking and create a fast profile.</string>
+    <string name="lf_accept">Accept</string>
+    <string name="lf_read_license">Read license</string>
+    <string name="lf_native_only">PICO only</string>
+    <string name="lf_missing_license">License file missing.</string>
+    <string name="lf_get_started">Set up LumaFace</string>
+    <string name="lf_instructions">1. Select “Firmware check”. If either file differs, keep your current module. Otherwise install the matching LumaFace build of PicoET-Enhance in Magisk and reboot. Keep the old bridge stopped.\n\n2. Enable eye and face tracking in PICO settings. Start LumaFace and grant both permissions.\n\n3. Install the LumaFace module ZIP in VRCFaceTracking, disable other PICO receivers and restart VRCFT. Use a trusted network. Tracking data is unencrypted.\n\n4. Your avatar needs separate cheek and tongue directions. Check both sides in the preview. You can swap them in Settings.\n\nThe first two rates count new PICO eye and mouth samples. Camera counts mouth images. Extra counts computed results. The OSC rate in VRChat can differ.</string>
+    <string name="lf_ok">Got it</string>
+    <string name="lf_transmission">TRANSMISSION</string>
+    <string name="lf_face_and_tongue">Face and tongue</string>
+    <string name="lf_usb_only">USB only</string>
+    <string name="lf_usb_note">Leave “USB only” off for Wi-Fi and Virtual Desktop. USB needs an ADB connection to your PC.</string>
+    <string name="lf_profile_model">PROFILE AND MODEL</string>
+    <string name="lf_native_button">Use native PICO data only</string>
+    <string name="lf_erase">Delete fast profile</string>
+    <string name="lf_erase_title">Delete your fast profile?</string>
+    <string name="lf_erase_detail">This removes your profile from this PICO. You can calibrate it again later.</string>
+    <string name="lf_delete">Delete</string>
+    <string name="lf_erased">Fast profile deleted</string>
+    <string name="lf_model_license">Read DINOv3 license</string>
+    <string name="lf_credit">LumaFace 1.0   ·   based on Wolala’s PicoEnhance</string>
+    <string name="lf_movements">TONGUE AND CHEEKS</string>
+    <string name="lf_gain">Sensitivity</string>
+    <string name="lf_smoothing">Smoothing</string>
+    <string name="lf_filter_note">Less smoothing responds faster. More smoothing reduces small unintended movements.</string>
+    <string name="lf_flip_x">Swap tongue left / right</string>
+    <string name="lf_flip_y">Swap tongue up / down</string>
+    <string name="lf_flip_cheeks">Swap cheeks</string>
+    <string name="lf_reset">Reset movement settings</string>
+    <string name="lf_diagnostics">Open diagnostics</string>
+    <string name="lf_start_first">Start tracking first.</string>
+    <string name="lf_repeat">Repeat</string>
+    <string name="lf_pause">Pause</string>
+    <string name="lf_skip">Skip this pose</string>
+    <string name="lf_target">TARGET</string>
+    <string name="lf_perspective">From your point of view. The bars represent your cheeks and the dot represents the tip of your tongue.</string>
+    <string name="lf_pose_count">Pose %1$d of %2$d</string>
+    <string name="lf_optional">Optional</string>
+    <string name="lf_hint_neutral">Close your lips gently. Wear the headset as usual.</string>
+    <string name="lf_hint_open">Open your jaw as if saying “ah”.</string>
+    <string name="lf_hint_smile">Smile widely and keep your tongue inside.</string>
+    <string name="lf_hint_kiss">Pucker your lips as if blowing a kiss.</string>
+    <string name="lf_hint_cheek">Close your lips. Puff out just the indicated cheek.</string>
+    <string name="lf_hint_roll">Lift the sides of your tongue to form a U. You can skip this pose.</string>
+    <string name="lf_hint_tongue">Stick out your tongue. Keep your head relaxed.</string>
+    <string name="lf_hint_both">Close your lips and puff both cheeks evenly.</string>
+    <string name="lf_camera_hz">%1$d Hz camera</string>
+    <string name="lf_resume">Resume</string>
+    <string name="lf_saved">Saved on this PICO</string>
+    <string name="lf_profile_ready">Your profile is ready</string>
+    <string name="lf_try_preview">Try your movements in the live preview. Your profile stays saved when you switch to Standard.</string>
+    <string name="lf_done">Done</string>
+    <string name="lf_calibration_done">Calibration complete</string>
+    <string name="lf_active_profile">Your fast profile is active.</string>
+    <string name="lf_stopped">Tracking stopped</string>
+    <string name="lf_restart_detail">Start tracking again. Your previous profile is unchanged.</string>
+    <string name="lf_saving">Checking profile…</string>
+    <string name="lf_validating">Checking each movement against additional frames.</string>
+    <string name="lf_retry">Please repeat</string>
+    <string name="lf_paused">Paused</string>
+    <string name="lf_resume_note">Choose “Resume” to start this pose again.</string>
+    <string name="lf_enable_mouth">Enable mouth tracking in PicoET-Enhance.</string>
+    <string name="lf_reboot">Check the LumaFace Magisk module and restart your PICO.</string>
+    <string name="lf_wear_detail">Put on the headset and keep the mouth camera clear.</string>
+    <string name="lf_wait_cam">Waiting for camera…</string>
+    <string name="lf_hold">Hold now</string>
+    <string name="lf_still">Stay still until the next movement appears.</string>
+    <string name="lf_prepare">Get ready</string>
+    <string name="lf_green">Show the movement. Hold when the bar turns green.</string>
+    <string name="lf_service">Eye and face service</string>
+    <string name="lf_tracker">PICO tracker</string>
+    <string name="lf_match">Match</string>
+    <string name="lf_wrong">Mismatch</string>
+    <string name="lf_unreadable">Cannot read</string>
+    <string name="lf_both_match">Both files match PicoET-Enhance 2.9.0. This is a prerequisite for the Magisk module. The check cannot verify camera operation or frame rate.</string>
+    <string name="lf_wrong_files">Do not install the bundled Magisk ZIP on this firmware. Keep your current module. Native PICO tracking may still work if the service is compatible.</string>
+    <string name="lf_unknown_files">The app could not read both files. The Magisk installer checks them independently. Stop if it reports a checksum mismatch.</string>
+    <string name="lf_no_root">The app performs this check locally without root. The installer does not change PICO system libraries.</string>
+    <string name="lf_good_title">PICO files match</string>
+    <string name="lf_bad_title">Firmware mismatch</string>
+    <string name="lf_unreadable_title">Unable to verify</string>
+    <string name="lf_disconnected">Camera disconnected. Retrying…</string>
+    <string name="lf_in_use">Local camera connection busy. Retrying…</string>
+    <string name="lf_corrupt">Profile damaged. Please recalibrate.</string>
+    <string name="lf_dark">Camera blocked or too dark</string>
+    <string name="lf_no_profile">Fast profile missing. Please calibrate.</string>
+    <string name="lf_fit">Check the headset fit. This pose differs from the profile.</string>
+    <string name="lf_loading">Loading mouth model…</string>
+    <string name="lf_slow">Model too slow. Use the fast profile.</string>
+    <string name="lf_unavailable">Mouth model unavailable</string>
+    <string name="lf_abort">Mouth model stopped</string>
+    <string name="lf_neutral">Relax your face</string>
+    <string name="lf_open">Open mouth, tongue inside</string>
+    <string name="lf_smile">Smile widely</string>
+    <string name="lf_kiss">Pucker your lips</string>
+    <string name="lf_left_cheek">Puff only your left cheek</string>
+    <string name="lf_right_cheek">Puff only your right cheek</string>
+    <string name="lf_both_cheeks">Puff both cheeks</string>
+    <string name="lf_tongue_out">Tongue straight out</string>
+    <string name="lf_tongue_left">Tongue to the left</string>
+    <string name="lf_tongue_right">Tongue to the right</string>
+    <string name="lf_tongue_up">Tongue up</string>
+    <string name="lf_tongue_down">Tongue down</string>
+    <string name="lf_tongue_ul">Tongue up and left</string>
+    <string name="lf_tongue_ur">Tongue up and right</string>
+    <string name="lf_tongue_dl">Tongue down and left</string>
+    <string name="lf_tongue_dr">Tongue down and right</string>
+    <string name="lf_tongue_roll">Roll your tongue into a U</string>
+    <string name="lf_too_few">Too few frames. Hold the pose again.</string>
+    <string name="lf_drift">Your pose changed during capture. Hold it a little earlier.</string>
+    <string name="lf_similar">Too close to “%1$s”. Make this movement more distinct.</string>
+    <string name="lf_unsure">Uncertain on the test frames. Repeat just this pose.</string>
+    <string name="lf_unclear">The poses were too similar. Please try again.</string>
+    <string name="lf_save_error">Profile could not be saved. Please try again.</string>
+    <string name="lf_left">Left</string>
+    <string name="lf_right">Right</string>
+    <string name="lf_up">Up</string>
+    <string name="lf_down">Down</string>
+    <string name="lf_language">Language</string>
+    <string name="lf_system">System language</string>
+    <string name="lf_language_button">Language  ·  DE / EN / 中文</string>
+    <string name="lf_matching">For the included Magisk module</string>
+    <string name="lf_in_progress">Calibrating…</string>
+    <string name="lf_hold_help">No predictions during calibration.</string>
+    <string-array name="lf_poses" translatable="false">
+        <item>@string/lf_neutral</item>
+        <item>@string/lf_open</item>
+        <item>@string/lf_smile</item>
+        <item>@string/lf_kiss</item>
+        <item>@string/lf_left_cheek</item>
+        <item>@string/lf_right_cheek</item>
+        <item>@string/lf_both_cheeks</item>
+        <item>@string/lf_tongue_out</item>
+        <item>@string/lf_tongue_left</item>
+        <item>@string/lf_tongue_right</item>
+        <item>@string/lf_tongue_up</item>
+        <item>@string/lf_tongue_down</item>
+        <item>@string/lf_tongue_ul</item>
+        <item>@string/lf_tongue_ur</item>
+        <item>@string/lf_tongue_dl</item>
+        <item>@string/lf_tongue_dr</item>
+        <item>@string/lf_tongue_roll</item>
+    </string-array>
+</resources>
