@@ -1,12 +1,30 @@
-# Verification · headset 1.0.1-test.1 and Windows receiver 0.6.6
+# Verification · LumaFace 1.1.0 and VRCFT receiver 0.6.7
 
 [English](../README.md) · [Deutsch](../README.de.md) · [简体中文](../README.zh-CN.md) · [How it works](ARCHITECTURE.md) · [Build guide](BUILD.md)
 
-## Release v1.0.1
+## Release v1.1.0 · Standby
+
+**Physical check still needed.** The short power-button press is the target of this update. The new APK, local daemon, Android display events and VRCFT code were exercised in software. A simulator cannot establish how long PICO firmware keeps the IR emitters on. There is no new in-headset VRChat measurement for this release. The [earlier hardware results](#physical-test-on-one-pico-4-pro) belong to the builds named there.
+
+| Area | Observed result |
+| --- | --- |
+| Upgrade | On an ARM64 Android 10 emulator, a signed upgrade from version code 101 to 110 kept the synthetic Fast profile and preference file byte-for-byte identical. The signing certificate and requested permissions are unchanged. |
+| Android lifecycle | The earlier app held its tracking CPU lock after screen-off. The new service released its worker, local socket, transport and locks. Four fast cycles with no vendor sensor service returned to listening each time. Going Home kept the session alive. Manual Stop stayed off. |
+| Camera and transport | Five forwarded TCP and five UDP sleep/wake cycles each reached zero daemon tracking demand, released the mouth connection and rejoined with a new epoch. The producer's copy count stopped advancing during sleep. An explicit PC STOP stayed in effect across wake until a new subscription. |
+| No Wi-Fi at wake | The worker waited with no local image listener or ongoing tracking lock, resumed after LAN recovery and could be cancelled while waiting. |
+| Receiver | In a loopback comparison, a split UDP headset slept just after subscription and before any native sample. One run with 0.6.6 needed about 29 seconds after wake to subscribe again. The same setup with 0.6.7 subscribed in under a second. These are individual software observations. Actual recovery depends on the network, sensor service and VRCFT. |
+| Display and prediction | The Android replay switched the real default display on and off three times, checked fresh local model output and retained calibration. The guided Fast profile matched 17 held-out synthetic poses. The native extension mask and combined measurements were checked separately. |
+| Java and native tests | The session gate covered 1,000 rapid cycles plus cancellation, duplicate events, a failed startup and stale native rings. The C++ worker passed 50 request cycles, sleep during a pending start and a failed stop followed by a successful retry. Existing Java tests include 595 LumaFace pose, filter and transport assertions. |
+| PC module | 60 managed checks including ARM64 replays, seven TCP checks, 20 checks with VRCFT 5.4.5 and 36 with 6.0. Both host installers ran in isolated profiles on Apple Silicon. The host fixtures run the relevant code on macOS, outside the Windows desktop UI. |
+| Release | APK v2 signature, complete APK hash inside Magisk, archive contents, unchanged firmware guards and module IDs checked. Five small fixture tests cover valid and invalid sets, including a rehashed but incorrectly paired APK. |
+
+The full service comparison used a disposable Android 10 AVD with test-only declarations for the two missing PICO permission names. The image source was synthetic. A system service on a physical PICO was never emulated. The public instrumentation replay exercises the power observer, session gate, camera and profile directly, without those declarations. No test permissions, synthetic profiles or generated camera fixtures enter the release APK. In one heavily loaded development run the Standard model produced only seven valid frames during the 4.1-second check. The unchanged assertion passed on repetition. Host speed can vary substantially. Synthetic input tests routing and timing, not recognition quality on a real face.
+
+## Previous release v1.0.1
 
 This first regular release uses the three installable files from [Test 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2) with matching SHA-256 digests. The component version numbers are unchanged. Existing Test 2 installations need no update. The results and limitations below apply to these same files.
 
-## Windows receiver 0.6.6
+## Previous Windows receiver 0.6.6
 
 **Status** · The new Windows mapping has passed controlled tests. An in-game comparison of 0.6.6 is pending. The physical observations below concern earlier receivers and the unchanged headset pair. Compare the same avatar, profile and streaming settings when reporting a result.
 
@@ -108,9 +126,21 @@ python3 tools/build.py test
 
 The C# and Java checks use loopback sockets and generated data. The Java-only subset can be run with `bash PicoFacialBridge/tests/run-host-tests.sh`. For the managed suite, the extra replay test is enabled by the emulator runner below.
 
+### Native camera request lifecycle
+
+The optional host test uses PicoET’s asynchronous worker and a simulated service operation. With a C++17 compiler and POSIX threads, run these commands from the repository root.
+
+```bash
+mkdir -p .deps/tests
+c++ -O2 -std=c++17 -pthread -I PicoET-Enhance/camera-source \
+  tests/standby_demand.cpp PicoET-Enhance/camera-source/tracking_demand.cpp \
+  -o .deps/tests/standby_demand
+.deps/tests/standby_demand
+```
+
 ### Android replay
 
-Use only a fresh, disposable **AOSP Android 10 ARM64 AVD** with root-capable ADB. The runner replaces LumaFace test preferences, uses a temporary pairing file and creates local port mappings. It checks the serial, emulator property, architecture, root status and absence of an installed Magisk modules directory first. Never point it at a real headset.
+Use only a fresh, disposable **AOSP Android 10 ARM64 AVD** with root-capable ADB. The runner briefly switches the emulator display off and on, replaces LumaFace test preferences, uses a temporary pairing file and creates local port mappings. It checks the serial, emulator property, architecture, root status and absence of an installed Magisk modules directory first. Never point it at a real headset.
 
 With your signing environment set as in the build guide, replace the example serial with your disposable AVD's identifier.
 
@@ -126,9 +156,11 @@ bash tests/emulator.sh
 
 [The receiver fixture](../tests/Loop/Program.cs) supplies an explicit local route for each test. The script reserves host UDP 29034 for the emulator and selects an available TCP forward dynamically. Reports are written under `.deps/replay`. Test APKs, fixture frames and private data do not enter the release APK.
 
+The last case in [the runner](../tests/emulator.sh) runs `runStandby` from the test APK. It checks display callbacks, teardown, fresh output and manual Stop with the actual local camera client and a synthetic source. The UI can return to the emulator lock screen. No Magisk installation or reboot is needed.
+
 ### Two VRCFT hosts
 
-The build helper fetches 5.4.5 into `.deps/vrcft5` unless an external SDK path is supplied. Prepare the second host in a fresh directory as follows.
+The build helper fetches 5.4.5 into `.deps/vrcft5` unless an external SDK path is supplied. Use actual checkout directories for both hosts. A symlink can break transitive SDK references in MSBuild. Prepare the second host in a fresh directory as follows.
 
 ```bash
 git init .deps/vrcft6
@@ -139,7 +171,7 @@ git -C .deps/vrcft6 checkout --detach FETCH_HEAD
 On Apple Silicon with Xcode command line tools, run the following against a **trusted** local ZIP. A module is executable code. The optional installer test checks the resolved data and temporary directories before invoking the installer.
 
 ```bash
-python3 tests/hosts_macos.py dist/LumaFace-VRCFT-0.6.6.zip
+python3 tests/hosts_macos.py dist/LumaFace-VRCFT-0.6.7.zip
 ```
 
 For Windows, use the included upstream PowerShell compatibility runner with both source directories and the module DLL. This runs the compatibility suite without the optional macOS ZIP import check.
@@ -158,3 +190,6 @@ For Windows, use the included upstream PowerShell compatibility runner with both
 6. Stop tracking. Check that the additional directions release. Restart and confirm that the saved fast profile can be used after reconnecting.
 
 For a public report, share versions, mode, the four rates and a short description of the failed motion. Leave out camera images, personal calibration files, serial numbers, IP addresses, signing material and account details.
+7. With tracking active, briefly press the power button. Record when the display goes dark and when the IR lights appear to go off, if observable. Wake after a few seconds. Check **Auto standby → Details**, then note when VRCFT and the avatar recover. These are different measurements.
+8. Repeat with a short tap sequence and after a minute asleep. Switch to Virtual Desktop while awake. Stop manually and verify that waking alone does not restart tracking.
+9. If the light stays on, compare a run after stopping LumaFace manually and closing other tracking clients. Share the OS and module versions, the connection type and the two app timings. Keep camera images, addresses and personal profiles private.

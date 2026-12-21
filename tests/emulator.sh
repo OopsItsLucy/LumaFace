@@ -7,6 +7,7 @@ serial="${ANDROID_SERIAL:?Set ANDROID_SERIAL to a disposable emulator-NNNN}"
 [[ "$serial" =~ ^emulator-[0-9]+$ ]] || exit 2
 device() { adb -s "$serial" "$@"; }
 [[ "$(device shell getprop ro.kernel.qemu)" == 1 ]]
+[[ "$(device shell getprop ro.build.version.sdk)" == 29 ]]
 [[ "$(device shell getprop ro.product.cpu.abi)" == arm64-v8a ]]
 [[ "$(device shell id -u)" == 0 ]] || { echo "Run adb root on the AOSP emulator first."; exit 2; }
 state=/data/adb/picoet-enhance
@@ -85,6 +86,6 @@ run_case() (
     fi
 )
 
-for mode in camera guide usb udp; do run_case "$mode"; done
+for mode in camera guide usb udp standby; do run_case "$mode"; done
 LUMA_REPLAY="$PWD/$logs" dotnet run --project UnifiedPicoModule/tools/TongueTests -c Release -- "$PWD/$logs/results.json"
 

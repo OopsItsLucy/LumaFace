@@ -6,9 +6,9 @@ out=build/host-tests
 mkdir -p "$out"
 javac -encoding UTF-8 -d "$out" \
   shared/src/main/java/dev/pico/facialprobe/{TrackingBuffer,TrackingData,TrackingMode,StreamHealth,ResourceScope,FramePump,DeliveryLedger,TransmissionRates,XDeliveryStats}.java \
-  bridge/src/main/java/dev/pico/facialprobe/{FastProfile,MouthMath,PoseSession,BridgeNetwork,BridgeTransport,LoopbackTcp,BridgeStatusPolicy,PeerProtocol,GazeSubscription,GazeStatus,ExpressionStatus,ExpressionCatalog,NativeEyeStatus,OutputStatus}.java \
-  tests/{LumaMathTest,TrackingBufferTest,PeerProtocolTest,CadenceTest,ForwardingTest,IndependentExpressionTest,GazeSubscriptionTest,GazeStatusTest,ExpressionStatusTest,NativeEyeStatusTest,BridgeNetworkTest,LoopbackTcpTest,BridgeTransportTest,BridgeStatusPolicyTest,GazeLoopbackServer}.java
-for test in LumaMathTest TrackingBufferTest PeerProtocolTest CadenceTest ForwardingTest IndependentExpressionTest GazeSubscriptionTest GazeStatusTest ExpressionStatusTest NativeEyeStatusTest BridgeNetworkTest LoopbackTcpTest BridgeTransportTest BridgeStatusPolicyTest; do
+  bridge/src/main/java/dev/pico/facialprobe/{TrackingGate,FastProfile,MouthMath,PoseSession,BridgeNetwork,BridgeTransport,LoopbackTcp,BridgeStatusPolicy,PeerProtocol,GazeSubscription,GazeStatus,ExpressionStatus,ExpressionCatalog,NativeEyeStatus,OutputStatus}.java \
+  tests/{TrackingGateTest,LumaMathTest,TrackingBufferTest,PeerProtocolTest,CadenceTest,ForwardingTest,IndependentExpressionTest,GazeSubscriptionTest,GazeStatusTest,ExpressionStatusTest,NativeEyeStatusTest,BridgeNetworkTest,LoopbackTcpTest,BridgeTransportTest,BridgeStatusPolicyTest,GazeLoopbackServer}.java
+for test in TrackingGateTest LumaMathTest TrackingBufferTest PeerProtocolTest CadenceTest ForwardingTest IndependentExpressionTest GazeSubscriptionTest GazeStatusTest ExpressionStatusTest NativeEyeStatusTest BridgeNetworkTest LoopbackTcpTest BridgeTransportTest BridgeStatusPolicyTest; do
   java -cp "$out" "dev.pico.facialprobe.$test"
 done
 # Verify IPv4 wildcard bind under Android 10's IPv6-default InetSocketAddress behavior.

@@ -33,6 +33,11 @@ body:
         - "仅用 PICO"
         - "无法启动"
   - type: textarea
+    id: standby
+    attributes:
+      label: "待机和唤醒分别需要多长时间？"
+      description: "如已测试，请提供“自动待机 → 查看详情”中显示的应用耗时、红外灯的变化，以及虚拟形象恢复动作所需的时间。"
+  - type: textarea
     id: expressions
     attributes:
       label: "实际表现如何？"

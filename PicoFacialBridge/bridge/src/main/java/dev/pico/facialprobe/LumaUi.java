@@ -147,6 +147,29 @@ final class LumaUi {
         b.setTextColor(high ? 0xff0b2728 : TEXT);
     }
 
+    // Reserve mint fill for Start. Selected profiles and Stop use distinct contrast
+    // and labels so they remain recognizable with a controller hovering over them.
+    void modeStyle(Button button, boolean selected) {
+        button.setSelected(selected);
+        if (selected) accent(button, VIOLET, 0xff322c4f);
+        else style(button, false);
+    }
+
+    void stopStyle(Button button) {
+        accent(button, PINK, 0xff392638);
+    }
+
+    private void accent(Button button, int color, int base) {
+        StateListDrawable states = new StateListDrawable();
+        Drawable focus = box(0xff443a58, TEXT, 14);
+        states.addState(new int[] {android.R.attr.state_hovered}, focus);
+        states.addState(new int[] {android.R.attr.state_focused}, box(0xff443a58, TEXT, 14));
+        states.addState(new int[0], box(base, color, 14));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33ffffff),
+                states, box(TEXT, 0, 14)));
+        button.setTextColor(color);
+    }
+
     void enable(Button b, boolean on) {
         b.setEnabled(on);
         b.setAlpha(on ? 1f : .42f);

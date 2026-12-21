@@ -39,6 +39,9 @@ public final class LumaActivity extends Activity {
     private TextView heading, detail, ip, status, resultDetail, extStatus, modeNote, warning;
     private final TextView[] rates = new TextView[4];
     private MouthMeter meter;
+    private StandbyPanel standby;
+    private int badgeColor;
+    private boolean stopStyle;
     private boolean settings, afterSetup, waiting, blocked;
     private int shownMode = -1;
     private static volatile PicoCompatibility compatibility;
@@ -79,7 +82,8 @@ public final class LumaActivity extends Activity {
             new Runnable() {
                 public void run() {
                     refresh();
-                    timer.postDelayed(this, 85);
+                    // Only live meters need the short refresh interval.
+                    timer.postDelayed(this, settings ? 750 : running() || waiting ? 85 : 400);
                 }
             };
 
@@ -195,7 +199,7 @@ public final class LumaActivity extends Activity {
             ui.gap(top, 10);
             ui.btn(top, getString(R.string.lf_help), false, this::help);
         }
-        ui.gap(shell, 18);
+        ui.gap(shell, 14);
         if (settings) buildSettings();
         else {
             LinearLayout panels = wide ? ui.row() : ui.col();
@@ -211,6 +215,8 @@ public final class LumaActivity extends Activity {
             }
             buildLeft(left);
             buildMeters(right);
+            ui.gap(shell, 13);
+            standby = new StandbyPanel(ui, shell, wide);
             if (width < 735) {
                 ui.gap(shell, 12);
                 preflight = ui.btn(shell, getString(R.string.lf_check), false, this::checkFirmware);
@@ -235,6 +241,9 @@ public final class LumaActivity extends Activity {
         tag.setLetterSpacing(.08f);
         ui.weight(tag, 1);
         status = ui.text(title, "", 12, VIOLET, true);
+        badgeColor = 0;
+        stopStyle = false;
+        ui.pad(status, 9, 3);
         ui.gap(top, 9);
         heading = ui.text(top, getString(R.string.lf_ready), 23, TEXT, true);
         ui.gap(top, 5);
@@ -247,7 +256,7 @@ public final class LumaActivity extends Activity {
                         getString(R.string.lf_start),
                         true,
                         () -> {
-                            if (running()) {
+                            if (canStop()) {
                                 waiting = false;
                                 launching = 0;
                                 send(BridgeService.STOP);
@@ -349,6 +358,10 @@ public final class LumaActivity extends Activity {
         return LocalMouth.live != null;
     }
 
+    private static boolean canStop() {
+        return BridgeState.power != BridgeState.Power.STOPPED;
+    }
+
     private String address() {
         String ip = BridgeState.network.primaryIp;
         return ip == null || ip.isEmpty()
@@ -362,7 +375,12 @@ public final class LumaActivity extends Activity {
      */
     private void refresh() {
         LocalMouth m = LocalMouth.live;
-        if (waiting && m != null) {
+        BridgeState.Power state = BridgeState.power;
+        boolean sleeping = state == BridgeState.Power.SLEEPING;
+        boolean stopping = state == BridgeState.Power.STOPPING;
+        boolean waitingLan = state == BridgeState.Power.WAIT_NETWORK;
+        if (sleeping || stopping) waiting = false;
+        if (waiting && m != null && state == BridgeState.Power.TRACKING) {
             waiting = false;
             launching = 0;
             startActivity(new Intent(this, TuneActivity.class));
@@ -370,10 +388,13 @@ public final class LumaActivity extends Activity {
         }
         if (settings || start == null) return;
         long now = System.nanoTime();
-        boolean active = m != null;
-        boolean opening = !active && launching > now;
-        if (!active && !opening) waiting = false;
-        boolean failed = !active && BridgeState.status == R.string.status_error;
+        boolean active = m != null && state == BridgeState.Power.TRACKING;
+        boolean requested = canStop();
+        if (requested) launching = 0;
+        boolean opening = !active && !waitingLan && !sleeping && !stopping
+                && (requested || launching > now);
+        if (!requested && !opening) waiting = false;
+        boolean failed = !requested && BridgeState.status == R.string.status_error;
         boolean connected = active && BridgeState.outputs.subscribed;
         String t =
                 active
@@ -382,8 +403,17 @@ public final class LumaActivity extends Activity {
                                 : getString(R.string.lf_searching))
                         : getString(R.string.lf_ready);
         String desc = getString(R.string.lf_ready_detail);
-        if (opening) {
-            t = getString(R.string.lf_starting);
+        if (stopping) {
+            t = getString(R.string.lf_stopping);
+            desc = "";
+        } else if (sleeping) {
+            t = getString(R.string.lf_sleeping);
+            desc = getString(R.string.lf_sleep_detail);
+        } else if (waitingLan) {
+            t = getString(R.string.lf_network_wait);
+            desc = getString(R.string.lf_network_detail);
+        } else if (opening) {
+            t = getString(state == BridgeState.Power.WAKING ? R.string.lf_waking : R.string.lf_starting);
             desc = getString(R.string.lf_preparing);
         } else if (blocked) {
             t = getString(R.string.lf_missing_permission);
@@ -404,6 +434,13 @@ public final class LumaActivity extends Activity {
                     || BridgeState.detail == R.string.detail_waiting) {
                 t = getString(R.string.lf_wait_sensor);
                 desc = getString(R.string.lf_wear);
+            } else if (BridgeState.status == R.string.status_error) {
+                t = getString(R.string.lf_wait_sensor);
+                desc = getString(BridgeState.detail == R.string.detail_unsupported
+                        ? R.string.lf_no_service : R.string.detail_retry);
+            } else if (BridgeState.status == R.string.status_paused) {
+                t = getString(R.string.status_paused);
+                desc = getString(BridgeState.detail);
             } else if (BridgeState.mode.mouthBlocked) {
                 desc = getString(R.string.lf_blocked);
             } else if (BridgeState.detail == R.string.detail_discovery) {
@@ -419,12 +456,19 @@ public final class LumaActivity extends Activity {
         set(detail, desc);
         set(
                 start,
-                active
-                        ? getString(R.string.lf_stop)
+                requested
+                        ? getString(stopping ? R.string.lf_stopping : R.string.lf_stop)
                         : opening
                                 ? getString(R.string.lf_launching)
                                 : getString(R.string.lf_start));
-        ui.enable(start, !opening);
+        if (requested != stopStyle) {
+            stopStyle = requested;
+            if (stopStyle) ui.stopStyle(start);
+            else ui.style(start, true);
+        }
+        ui.enable(start, !stopping && (!opening || requested));
+        ui.enable(profile, !waitingLan && !sleeping && !stopping && !opening);
+        standby.update();
         permissions.setVisibility(blocked ? View.VISIBLE : View.GONE);
         set(
                 status,
@@ -432,18 +476,27 @@ public final class LumaActivity extends Activity {
                         ? (BridgeState.mode.enhance
                                 ? getString(R.string.lf_enhanced)
                                 : getString(R.string.lf_native))
-                        : getString(R.string.lf_idle));
-        status.setTextColor(active ? MINT : SUB);
+                        : getString(sleeping ? R.string.lf_paused_auto
+                                : waitingLan || opening ? R.string.lf_waiting : R.string.lf_idle));
+        int tone = failed || blocked || waitingLan || BridgeState.avatarSendFailing
+                || (active && BridgeState.status == R.string.status_error)
+                ? AMBER : active ? (connected ? MINT : VIOLET) : SUB;
+        if (tone != badgeColor) {
+            badgeColor = tone;
+            status.setBackground(ui.box((tone & 0x00ffffff) | 0x18000000, 0, 12));
+            status.setTextColor(tone);
+        }
         set(
                 ip,
                 BridgePreferences.usbOnly(prefs)
                         ? "USB   ·   TCP 19030"
-                        : connected ? "PC   " + BridgeState.client : address());
+                        : connected ? "PC   " + BridgeState.client
+                        : waitingLan || !active ? getString(R.string.lf_auto_wifi) : address());
         int md = mode();
         if (shownMode != md) {
             shownMode = md;
-            ui.style(model, md == LocalMouth.MODEL);
-            ui.style(speed, md == LocalMouth.FAST);
+            ui.modeStyle(model, md == LocalMouth.MODEL);
+            ui.modeStyle(speed, md == LocalMouth.FAST);
             boolean exists = LocalMouth.hasProfile(this);
             set(profile, exists ? getString(R.string.lf_reenroll) : getString(R.string.lf_enroll));
             set(
@@ -461,7 +514,8 @@ public final class LumaActivity extends Activity {
         MouthMath.Result v = active ? m.latest : null;
         if (v != null && (now - v.copy >= MouthMath.MAX_NS || v.valid == 0)) v = null;
         meter.show(v);
-        set(extStatus, v == null ? getString(R.string.lf_waiting) : getString(R.string.lf_active));
+        set(extStatus, getString(!active ? R.string.lf_idle
+                : v == null ? R.string.lf_waiting : R.string.lf_active));
         extStatus.setTextColor(v == null ? SUB : MINT);
         set(
                 resultDetail,
@@ -711,21 +765,11 @@ public final class LumaActivity extends Activity {
                         LumaLanguage.index(this),
                         (dialog, which) -> {
                             dialog.dismiss();
+                            // A manual language override in diagnostics lasts until the next
+                            // language change here. "System" follows subsequent OS changes.
                             prefs.edit()
                                     .putString(LumaLanguage.KEY, LumaLanguage.LANGUAGES[which])
-                                    .putString(
-                                            BridgePreferences.LANGUAGE,
-                                            which == 3
-                                                            || (which == 0
-                                                                    && getApplicationContext()
-                                                                            .getResources()
-                                                                            .getConfiguration()
-                                                                            .getLocales()
-                                                                            .get(0)
-                                                                            .getLanguage()
-                                                                            .equals("zh"))
-                                                    ? "zh"
-                                                    : "en")
+                                    .remove(BridgePreferences.LANGUAGE)
                                     .apply();
                             recreate();
                         })
@@ -808,7 +852,6 @@ public final class LumaActivity extends Activity {
         toggle(right, getString(R.string.lf_pico_length), LocalMouth.PICO_LENGTH, true, 0);
         ui.text(right, getString(R.string.lf_pico_length_note), 13, MUTED, false);
         ui.line(right);
-        ui.gap(right, 15);
         slider(right, getString(R.string.lf_gain), LocalMouth.GAIN, 60, 200, 5, 110, " %");
         slider(right, getString(R.string.lf_smoothing), LocalMouth.SMOOTH, 0, 80, 5, 25, " ms");
         ui.text(right, getString(R.string.lf_filter_note), 13, MUTED, false);
@@ -840,10 +883,11 @@ public final class LumaActivity extends Activity {
             ui.gap(right, 9);
             preflight = ui.btn(right, getString(R.string.lf_check), false, this::checkFirmware);
             updatePreflight();
-        }
-        if (!wide) {
             ui.gap(right, 9);
             ui.btn(right, getString(R.string.lf_setup_help), false, this::help);
+            // The header can be a full screen above the diagnostics shortcut.
+            ui.gap(right, 9);
+            ui.btn(right, getString(R.string.lf_back), false, this::onBackPressed);
         }
     }
 }

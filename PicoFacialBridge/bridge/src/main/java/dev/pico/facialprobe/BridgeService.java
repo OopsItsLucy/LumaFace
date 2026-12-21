@@ -42,8 +42,17 @@ public final class BridgeService extends Service {
     private static final long PERIODIC_NET_RECONCILE_MS = 10000L;
     private static final String MULTICAST_HOST = "239.255.255.250";
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final AtomicBoolean cancel = new AtomicBoolean();
-    private boolean wanted, working, destroyed;
+    private final TrackingGate gate = new TrackingGate();
+    private final AtomicBoolean cancel = gate.cancelled;
+    private HeadsetPower headset;
+    // The panel keeps the CPU awake during normal use. This bounded guard only lets
+    // us finish closing the two independent camera consumers across an OFF broadcast.
+    private PowerManager.WakeLock cleanupGuard;
+    private boolean destroyed;
+    private long pauseAt, resumeAt;
+    // Worker-owned, transient only. A PC STOP must continue to park local capture after
+    // display wake. An explicit Start still allows on-device preview and calibration.
+    private boolean waitingForPeer;
     private SharedPreferences prefs;
     private volatile int transmitMask = 3;
     private volatile boolean transmitGaze = true;
@@ -66,25 +75,27 @@ public final class BridgeService extends Service {
                 BridgeState.gazeRates.reset();
             }
             BridgeState.log("TRANSMISSION_GAZE enabled=" + transmitGaze);
-        } else if (BridgePreferences.USB_ONLY.equals(key) && wanted && working) {
+        } else if (BridgePreferences.USB_ONLY.equals(key) && gate.requested()) {
             // The worker closes its listener before launch() re-reads the latest preference.
-            cancel.set(true);
+            apply(gate.request(true, true));
         } else if (BridgePreferences.LANGUAGE.equals(key) || LumaLanguage.KEY.equals(key)) {
             main.post(() -> {
                 updateChannel();
                 lastNotificationText = "";
-                if (!destroyed && (wanted || working)) postNotificationOnMain();
+                if (!destroyed && gate.requested()) postNotificationOnMain();
             });
         }
     };
-    private PowerManager.WakeLock wake;
-    private WifiManager.MulticastLock multicast;
 
     @Override public void onCreate() {
         super.onCreate();
         prefs = BridgePreferences.get(this);
         transmitMask = BridgePreferences.selection(prefs);
         transmitGaze = BridgePreferences.gazeEnabled(prefs);
+        cleanupGuard = getSystemService(PowerManager.class).newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK, "LumaFace:cleanup");
+        cleanupGuard.setReferenceCounted(false);
+        headset = new HeadsetPower(this, main, this::screenChanged);
         prefs.registerOnSharedPreferenceChangeListener(settingsChanged);
         updateChannel();
     }
@@ -95,20 +106,73 @@ public final class BridgeService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int id) {
         String action = intent == null ? START : intent.getAction();
         startForeground(1, buildNotification(notificationText(LumaLanguage.wrap(this))));
-        if (STOP.equals(action)) {
-            wanted = false; cancel.set(true);
-            getSharedPreferences("bridge", MODE_PRIVATE).edit().putBoolean("wanted", false).apply();
-            if (!working) stopNow();
-        } else {
-            wanted = intent != null || getSharedPreferences("bridge", MODE_PRIVATE).getBoolean("wanted", false);
-            getSharedPreferences("bridge", MODE_PRIVATE).edit().putBoolean("wanted", wanted).apply();
-            if (RESTART.equals(action)) cancel.set(true);
-            if (!working && wanted) launch();
-            else if (!wanted && !working) stopNow();
-        }
-        return START_STICKY;
+        boolean enable = intent == null ? prefs.getBoolean("wanted", false) : !STOP.equals(action);
+        prefs.edit().putBoolean("wanted", enable).apply();
+        // A sticky restart must sample the display before starting either camera.
+        if (enable) headset.sample();
+        apply(gate.request(enable, RESTART.equals(action)));
+        return enable ? START_STICKY : START_NOT_STICKY;
     }
+
+    private void screenChanged(boolean awake) {
+        TrackingGate.Next next = gate.screen(awake);
+        if (next == TrackingGate.Next.NONE) return;
+        long now = SystemClock.elapsedRealtime();
+        if (awake) {
+            resumeAt = now;
+            BridgeState.lastWakeMs = -1;
+            BridgeState.log("POWER wake");
+        } else {
+            if (gate.busy()) {
+                pauseAt = now;
+                cleanupGuard.acquire(2000L);
+            }
+            resumeAt = 0;
+            BridgeState.log("POWER sleep");
+        }
+        apply(next);
+    }
+
+    /** Serialize all exits and restarts. A wake while draining is remembered by the gate. */
+    private void apply(TrackingGate.Next next) {
+        switch (next) {
+            case START:
+                BridgeState.power = resumeAt == 0 ? BridgeState.Power.STARTING : BridgeState.Power.WAKING;
+                launch();
+                break;
+            case DRAIN:
+                BridgeState.power = !gate.requested() ? BridgeState.Power.STOPPING
+                        : gate.asleep() ? BridgeState.Power.SLEEPING
+                        : resumeAt != 0 ? BridgeState.Power.WAKING : BridgeState.Power.STARTING;
+                postNotificationOnMain();
+                break;
+            case PARK:
+                BridgeState.power = BridgeState.Power.SLEEPING;
+                BridgeState.status = R.string.status_paused;
+                BridgeState.detail = R.string.lf_sleep_detail;
+                BridgeState.error = "";
+                BridgeState.client = "";
+                BridgeState.clientMessage = R.string.client_none;
+                postNotificationOnMain();
+                break;
+            case ERROR:
+                BridgeState.power = BridgeState.Power.STOPPED;
+                prefs.edit().putBoolean("wanted", false).apply();
+                stopForeground(true);
+                stopSelf();
+                break;
+            case STOP:
+                stopNow();
+                break;
+            default:
+                break;
+        }
+    }
+
     private String notificationText(Context localized) {
+        if (gate.requested() && gate.asleep()) return localized.getString(R.string.lf_sleep_detail);
+        if (BridgeState.power == BridgeState.Power.WAIT_NETWORK) return localized.getString(R.string.lf_network_wait);
+        if (BridgeState.power == BridgeState.Power.WAKING) return localized.getString(R.string.lf_waking);
         switch (notifPhase) {
             case RETRY_TRACKING_SETTINGS:
             case RETRY_UNSUPPORTED:
@@ -162,7 +226,7 @@ public final class BridgeService extends Service {
                 .setOngoing(true).setContentIntent(open).addAction(android.R.drawable.ic_media_pause, localized.getString(R.string.stop), stop).build();
     }
     private void postNotificationOnMain() {
-        if (destroyed || !(wanted || working)) return;
+        if (destroyed || !gate.requested()) return;
         String text = notificationText(LumaLanguage.wrap(this));
         if (text.equals(lastNotificationText)) return;
         NotificationManager manager = getSystemService(NotificationManager.class);
@@ -170,6 +234,7 @@ public final class BridgeService extends Service {
     }
     private void scheduleNotification(BridgeStatusPolicy.Phase phase, String client, int noticeMask) {
         main.post(() -> {
+            if (destroyed || !gate.requested() || cancel.get()) return;
             notifPhase = phase;
             notifClient = client == null ? "" : client;
             notifNoticeMask = noticeMask;
@@ -177,7 +242,8 @@ public final class BridgeService extends Service {
         });
     }
     private void launch() {
-        cancel.set(false); working = true;
+        final long wakingSince = resumeAt;
+        resumeAt = 0;
         BridgeState.claimServiceNetwork();
         BridgeState.claimServiceMode();
         BridgeState.status = R.string.status_starting; BridgeState.detail = R.string.detail_connecting; BridgeState.error = "";
@@ -191,7 +257,7 @@ public final class BridgeService extends Service {
         scheduleNotification(BridgeStatusPolicy.Phase.STARTING, "", 0);
         new Thread(() -> {
             boolean failed = false;
-            try { runBridge(); }
+            try { runBridge(wakingSince); }
             catch (Exception | LinkageError e) {
                 if (!cancel.get()) {
                     failed = true;
@@ -203,15 +269,17 @@ public final class BridgeService extends Service {
             } finally {
                 BridgeState.releaseServiceNetwork();
                 BridgeState.releaseServiceMode();
-                boolean finalFailed = failed;
+                final boolean finalFailed = failed;
+                final long closedAt = SystemClock.elapsedRealtime();
                 main.post(() -> {
-                    working = false;
                     if (destroyed) return;
-                    if (finalFailed && !cancel.get()) {
-                        wanted = false;
-                        getSharedPreferences("bridge", MODE_PRIVATE).edit().putBoolean("wanted", false).apply();
-                        stopForeground(true); stopSelf();
-                    } else if (wanted) launch(); else stopNow();
+                    if (pauseAt != 0) {
+                        BridgeState.lastSleepMs = Math.max(0, closedAt - pauseAt);
+                        BridgeState.log("POWER drained ms=" + BridgeState.lastSleepMs);
+                        pauseAt = 0;
+                        if (cleanupGuard.isHeld()) cleanupGuard.release();
+                    }
+                    apply(gate.finished(finalFailed));
                 });
             }
         }, "PicoFacialBridge").start();
@@ -298,20 +366,88 @@ public final class BridgeService extends Service {
         }
     }
 
-    private void runBridge() throws Exception {
+    /** Called only by the worker. Park before acquiring any lock, opening the camera or listening.
+     * Watch only physical LANs. A slow fallback also covers interfaces outside ConnectivityManager. */
+    private List<BridgeNetwork.Active> awaitLan(ConnectivityManager connectivity) throws Exception {
+        List<BridgeNetwork.Active> available = discoverLan();
+        if (!available.isEmpty() || cancel.get()) return available;
+        BridgeState.publishServiceNetwork(BridgeNetwork.Snapshot.EMPTY);
+        BridgeState.log("POWER waiting for LAN");
+        main.post(() -> {
+            if (destroyed || cancel.get()) return;
+            BridgeState.power = BridgeState.Power.WAIT_NETWORK;
+            BridgeState.status = R.string.status_waiting;
+            BridgeState.detail = R.string.lf_network_detail;
+            postNotificationOnMain();
+        });
+        ConnectivityManager.NetworkCallback listener = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network n) { gate.signalNetwork(); }
+            @Override public void onLinkPropertiesChanged(Network n, LinkProperties p) { gate.signalNetwork(); }
+        };
+        boolean registered = false;
+        try {
+            if (connectivity != null) {
+                try {
+                    connectivity.registerNetworkCallback(physicalLan(), listener);
+                    registered = true;
+                } catch (RuntimeException e) {
+                    BridgeState.log("LAN recovery using interface checks");
+                }
+            }
+            int delay = 150;
+            while (!cancel.get()) {
+                // Check after registering too, so no event can be missed during setup.
+                available = discoverLan();
+                if (!available.isEmpty()) break;
+                gate.awaitNetwork(delay);
+                delay = Math.min(delay * 2, registered ? 5000 : 1500);
+            }
+            return available;
+        } finally {
+            if (registered) unregister(connectivity, listener);
+        }
+    }
+
+    private static List<BridgeNetwork.Active> discoverLan() {
+        try { return BridgeNetwork.discover(); }
+        catch (java.net.SocketException transientChange) { return Collections.emptyList(); }
+    }
+
+    private static NetworkRequest physicalLan() {
+        return new NetworkRequest.Builder()
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+                .build();
+    }
+
+    private static void unregister(ConnectivityManager connectivity, ConnectivityManager.NetworkCallback callback) {
+        try { connectivity.unregisterNetworkCallback(callback); } catch (RuntimeException ignored) {}
+    }
+
+    private void runBridge(long wakingSince) throws Exception {
         for (String p : new String[]{"com.picovr.permission.EYE_TRACKING", "com.picovr.permission.FACE_TRACKING"}) {
             if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) throw new SecurityException("Grant permission in app: " + p);
         }
         boolean usbOnly = BridgePreferences.usbOnly(prefs);
-        List<BridgeNetwork.Active> interfaces = usbOnly ? Collections.singletonList(BridgeNetwork.USB) : BridgeNetwork.discover();
-        if (interfaces.isEmpty()) {
-            BridgeState.publishServiceNetwork(BridgeNetwork.Snapshot.EMPTY);
-            throw new IllegalStateException("No active LAN IPv4 interface; connect headset to Wi-Fi or Ethernet first");
-        }
+        ConnectivityManager connectivity = usbOnly ? null : getSystemService(ConnectivityManager.class);
+        List<BridgeNetwork.Active> interfaces = usbOnly ? Collections.singletonList(BridgeNetwork.USB) : awaitLan(connectivity);
+        if (cancel.get()) return;
+        main.post(() -> {
+            if (destroyed || cancel.get()) return;
+            BridgeState.power = BridgeState.Power.TRACKING;
+            // A fast worker may already have published live status.
+            if (BridgeState.detail == R.string.lf_network_detail) {
+                BridgeState.status = R.string.status_starting;
+                BridgeState.detail = R.string.detail_connecting;
+            }
+            postNotificationOnMain();
+        });
         BridgeState.log("BEGIN uid=" + android.os.Process.myUid() + " pid=" + android.os.Process.myPid() + " no OpenXR session");
         TrackingSession session = new TrackingSession(BridgeState::log);
         BridgeTransport transport = null;
-        ConnectivityManager connectivity = usbOnly ? null : getSystemService(ConnectivityManager.class);
+        WifiManager.MulticastLock multicast = null;
         ConnectivityManager.NetworkCallback networkCallback = null;
         final Map<String, Network> ifaceNetworks = new ConcurrentHashMap<>();
         final Map<Network, String> networkIfaces = new ConcurrentHashMap<>();
@@ -319,11 +455,12 @@ public final class BridgeService extends Service {
         final AtomicBoolean forceRejoin = new AtomicBoolean(false);
         DeliveryLedger ledger = null;
         final XDeliveryStats xDelivery = new XDeliveryStats();
-        boolean active = false, captureWanted = true, avatarDisconnected = false;
+        boolean avatarDisconnected = wakingSince != 0 && waitingForPeer;
+        boolean active = false, captureWanted = !avatarDisconnected;
+        TrackingGate.WakeSamples samples = new TrackingGate.WakeSamples(wakingSince != 0);
         LocalMouth mouth = new LocalMouth(this);
         try {
-            wake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PicoFacialBridge:tracking");
-            wake.acquire();
+            if (cancel.get()) return;
             if (!usbOnly) {
                 multicast = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createMulticastLock("PicoFacialBridge:discovery");
                 multicast.setReferenceCounted(false); multicast.acquire();
@@ -389,13 +526,7 @@ public final class BridgeService extends Service {
                     }
                 };
                 try {
-                    NetworkRequest netRequest = new NetworkRequest.Builder()
-                            .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                            .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
-                            .build();
-                    connectivity.registerNetworkCallback(netRequest, networkCallback);
+                    connectivity.registerNetworkCallback(physicalLan(), networkCallback);
                 } catch (RuntimeException e) {
                     networkCallback = null;
                     BridgeState.log("NET_CALLBACK_UNAVAILABLE " + e);
@@ -423,6 +554,8 @@ public final class BridgeService extends Service {
             long nextNetworkRefresh = initialSync.allHealthy ? 0 : SystemClock.elapsedRealtime() + 3000;
             long nextPeriodicReconcile = SystemClock.elapsedRealtime() + PERIODIC_NET_RECONCILE_MS;
             long reportedOverruns = 0, peerConnectedSince = 0, nextSubAckRetry = 0, nextPingRetry = 0, lastGazeSendMs = 0;
+            int startFailures = 0;
+            boolean measuringWake = wakingSince != 0 && !avatarDisconnected;
             boolean pendingSubAckRetry = false, pendingPingRetry = false;
             BridgeStatusPolicy.SendFailureTracker sendFailures = new BridgeStatusPolicy.SendFailureTracker();
             BridgeStatusPolicy.Phase lastNotifPhase = BridgeStatusPolicy.Phase.STARTING;
@@ -522,7 +655,9 @@ public final class BridgeService extends Service {
                 List<BridgeTransport.Inbound> inboundPackets = transport.poll(active ? 1 : 10);
                 if (!active && transport.hasNoOpenChannels() && inboundPackets.isEmpty()) SystemClock.sleep(10);
                 now = SystemClock.elapsedRealtime();
+                if (cancel.get()) break;
                 for (BridgeTransport.Inbound incoming : inboundPackets) {
+                    if (cancel.get()) break;
                     if (!transport.hasOperationalRoutes()) continue;
                     String senderKey = BridgeNetwork.formatEndpoint(incoming.sender);
                     if (GazeSubscription.isControl(incoming.data)) {
@@ -642,6 +777,7 @@ public final class BridgeService extends Service {
                 PoseSession onboarding=mouth.training;
                 boolean localSetup=onboarding!=null && !onboarding.cancelled && !onboarding.complete
                         && !onboarding.paused && (localSelection & 2)!=0;
+                if (cancel.get()) break;
                 mouth.request((primaryCaptureSelection & 2) != 0 || localSetup);
                 final boolean primaryNeedEye = (primaryCaptureSelection & 1) != 0;
                 final boolean healthEye = (captureSelection & 1) != 0;
@@ -698,6 +834,7 @@ public final class BridgeService extends Service {
                         nextSubAckRetry = now + 500;
                     }
                 }
+                if (cancel.get()) break;
                 boolean sessionWanted = captureSelection != 0;
                 if (!sessionWanted && active) { session.close(); active = false; pump = new FramePump(); BridgeState.rates.reset(); }
                 // Avatar eyes need morphology only while eye expressions are enabled; standalone gaze never needs morphology.
@@ -714,7 +851,9 @@ public final class BridgeService extends Service {
                     catch (Exception e) {
                         session.close(); active = false; startError = e.toString();
                         startErrorKind = BridgeStatusPolicy.classify(e);
-                        BridgeState.log("RETRY " + e); nextStart = now + 5000;
+                        long backoff = TrackingGate.retryMs(++startFailures);
+                        BridgeState.log("RETRY in " + backoff + "ms " + e);
+                        nextStart = SystemClock.elapsedRealtime() + backoff;
                     }
                 }
                 if (sessionWanted && !active && now >= nextStart) {
@@ -731,7 +870,9 @@ public final class BridgeService extends Service {
                         continue;
                     }
                     try {
-                        session.open(needEyeRing, needFaceRing); active = true; startError = null;
+                        if (cancel.get()) break;
+                        session.open(needEyeRing, needFaceRing);
+                        active = true; startError = null; startFailures = 0;
                         startErrorKind = BridgeStatusPolicy.ErrorKind.NONE;
                         gaze.resetSource(SystemClock.elapsedRealtimeNanos());
                         lastEyeFresh = lastMorphologyFresh = SystemClock.elapsedRealtime();
@@ -741,11 +882,14 @@ public final class BridgeService extends Service {
                     catch (Exception e) {
                         session.close(); startError = e.toString();
                         startErrorKind = BridgeStatusPolicy.classify(e);
-                        BridgeState.log("RETRY " + e); nextStart = now + 5000;
+                        long backoff = TrackingGate.retryMs(++startFailures);
+                        BridgeState.log("RETRY in " + backoff + "ms " + e);
+                        nextStart = SystemClock.elapsedRealtime() + backoff;
                     }
                 }
-                List<byte[]> eyes = active ? session.readEyes() : Collections.emptyList();
-                List<byte[]> faces = active ? session.readFaces() : Collections.emptyList();
+                if (cancel.get()) break;
+                List<byte[]> eyes = active ? samples.eyes(session.readEyes()) : Collections.emptyList();
+                List<byte[]> faces = active ? samples.face(session.readFaces()) : Collections.emptyList();
                 mouth.observe(eyes, faces);
                 BridgeState.eyeFrames += eyes.size(); BridgeState.faceFrames += faces.size();
                 if (active && session.overruns() > reportedOverruns) {
@@ -881,6 +1025,11 @@ public final class BridgeService extends Service {
                 // Primary avatar health follows primary requirements; auxiliary gaze uses its own delivery clock.
                 boolean primaryLive = (!primaryNeedEye || eyeFresh) && (!captureMorphology || morphologyFresh);
                 boolean live = sessionWanted && (primaryCaptureSelection != 0 ? primaryLive : eyeFresh);
+                if (measuringWake && live && !cancel.get()) {
+                    measuringWake = false;
+                    BridgeState.lastWakeMs = Math.max(0, nano / 1_000_000L - wakingSince);
+                    BridgeState.log("POWER fresh tracking ms=" + BridgeState.lastWakeMs);
+                }
                 boolean peerAwaitingSubLong = peer.connected() && !peer.subscribed()
                         && peerConnectedSince > 0 && now - peerConnectedSince >= SUBSCRIPTION_WARN_MS;
                 boolean avatarSendFailing = peer.connected() && sendFailures.isFailing();
@@ -917,15 +1066,20 @@ public final class BridgeService extends Service {
                 }
             }
         } finally {
-            mouth.close();
-            finishLedger(ledger, "WORKER_END");
-            if (connectivity != null && networkCallback != null) {
-                try { connectivity.unregisterNetworkCallback(networkCallback); } catch (RuntimeException ignored) {}
+            waitingForPeer = avatarDisconnected;
+            // Drop both independent PICO claims first. Closing the local socket tells the
+            // Magisk worker to relinquish its lease. Do not join inference before native STOP.
+            final WifiManager.MulticastLock wifi = multicast;
+            final ConnectivityManager.NetworkCallback listener = networkCallback;
+            try {
+                ResourceScope.close(mouth::stopCapture, session, transport,
+                        () -> { if (listener != null) unregister(connectivity, listener); },
+                        () -> { if (wifi != null && wifi.isHeld()) wifi.release(); },
+                        mouth);
+            } catch (Exception e) {
+                BridgeState.log("CLEANUP " + e);
             }
-            session.close();
-            if (transport != null) transport.close();
-            if (multicast != null && multicast.isHeld()) multicast.release();
-            if (wake != null && wake.isHeld()) wake.release();
+            finishLedger(ledger, "WORKER_END");
             BridgeState.eye = BridgeState.face = BridgeState.udp = false;
             BridgeState.peerAwaitingSub = false; BridgeState.avatarSendFailing = false;
             BridgeState.client = ""; BridgeState.clientMessage = R.string.client_none;
@@ -1033,6 +1187,8 @@ public final class BridgeService extends Service {
         if (ledger != null) BridgeState.log("DELIVERY_END reason=" + reason + " packets=" + ledger.count() + " sha256=" + ledger.finishHex() + " ringOverruns=" + BridgeState.ringOverruns);
     }
     private void stopNow() {
+        BridgeState.power = BridgeState.Power.STOPPED;
+        resumeAt = pauseAt = 0;
         BridgeState.releaseServiceNetwork();
         BridgeState.status = R.string.status_stopped; BridgeState.detail = R.string.detail_stopped; BridgeState.error = "";
         BridgeState.client = ""; BridgeState.clientMessage = R.string.client_none;
@@ -1041,6 +1197,12 @@ public final class BridgeService extends Service {
     }
     @Override public IBinder onBind(Intent intent) { return null; }
     @Override public void onDestroy() {
-        destroyed = true; wanted = false; cancel.set(true); prefs.unregisterOnSharedPreferenceChangeListener(settingsChanged); super.onDestroy();
+        destroyed = true;
+        gate.destroy();
+        if (cleanupGuard.isHeld()) cleanupGuard.release();
+        headset.close();
+        BridgeState.power = BridgeState.Power.STOPPED;
+        prefs.unregisterOnSharedPreferenceChangeListener(settingsChanged);
+        super.onDestroy();
     }
 }

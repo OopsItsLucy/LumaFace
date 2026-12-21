@@ -1,45 +1,44 @@
 ![LumaFace · PICO 4 Pro 与 VRCFaceTracking](docs/images/lumaface.svg)
 
-[English](README.md) · [Deutsch](README.de.md) · **简体中文** &nbsp; / &nbsp; **[下载 v1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1)** · [测试报告](docs/TESTS.md) · [构建指南](docs/BUILD.md)
+[English](README.md) · [Deutsch](README.de.md) · **简体中文** &nbsp; / &nbsp; **[下载 v1.1.0](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.1.0)** · [测试报告](docs/TESTS.md) · [构建指南](docs/BUILD.md)
 
 # 适用于 PICO 4 Pro 的 LumaFace
 
 试试只鼓起左脸颊，再换到右边，或者把舌头伸向右上方。LumaFace 在头显上分析嘴部红外图像，把眼动、面部、舌头和左右脸颊的追踪数值直接发给 VRCFaceTracking。电脑端保留平时使用的 PCVR 串流软件和 VRCFT 即可，无需启动 PC Studio 或额外的训练工具。
 
-**已经在用测试版 2？** 无需重复安装。首个正式发行版沿用完全相同的三个文件。头显上的 APK 和 Magisk 模块仍显示 `1.0.1-test.1`，Windows 接收模块为 `0.6.6`。
+## 1.1.0 · 短按电源键即可待机
 
-## v1.0.1 · 让舌尖上抬更平滑
+短按电源键暂停追踪。唤醒头显时，之前运行的追踪会自动恢复。手动停止后，唤醒不会重新开启追踪。切换到 Virtual Desktop 时追踪会继续运行。
 
-电脑端接收模块 **0.6.6** 让舌尖更平滑地上抬，并根据伸舌幅度调节弯曲角度，减少嘴唇遮挡。相机模型仍在 PICO 上运行。VRCFT 只处理追踪数值，可关闭新功能。目前已完成模拟测试，仍需在 VRChat 中实际验证。[调整响应](packaging/RECEIVER.md)。
-
-**[↓ Windows 接收模块 · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)**
-
-## 从 Beta 1 或测试版 1 升级
-
-请保留头显上能正常工作的 APK 和 Magisk 模块。**修复伸舌问题只需更新 Windows 端的 ZIP。** 首个 Beta 1 和测试版 1 的配套头显文件均可使用。
-
-1. 备份接收模块设置。在 VRCFaceTracking 中直接导入 **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)**，无需解压。从系统托盘彻底退出 VRCFT，再重新启动，确认模块显示为 **LumaFace · Unified PICO 0.6.6**。
-2. 选择**快速配置**。在新版 APK 的设置中关闭**使用 PICO 原生伸舌幅度**，以便同时发送两组测量值。Beta 1 已默认发送两组数据。无须重新校准。使用无线网络时请关闭**仅限 USB**。
-3. 在镜子前先水平移动舌头，然后慢慢斜向上移动。换一侧再试，然后斜向下收回。留意嘴唇附近是否出现断层或舌尖意外上翘。最后正常说几句话。
-
-[旧版接收模块 0.6.5](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip)
-
-**首次安装？** 下表列出了三个安装文件。请配对使用同一次签名构建的 APK 和 Magisk ZIP。Magisk 压缩包内的说明早于本次 Windows 模块更新，电脑端请按本指南使用 **0.6.6**。
-
-**安装前请注意** · PicoET 基于固件 5.13.7。在一台系统显示 5.13.8 的 PICO 4 Pro 上，两项系统库校验均通过。其他版本仍须单独验证。一次重启时出现黑屏，使用电源键重新启动后恢复，随后单独重启了追踪服务。黑屏原因尚未确定。请先备份原版 Magisk ZIP 并检查固件。[测试报告](docs/TESTS.md)
-
-![中文主界面，包括固件检查、模型选择和实时预览](docs/images/home-zh.png)
+**本次更新** · 屏幕休眠时，LumaFace 会释放追踪和相机请求。唤醒后，Windows 接收器会更快地重新请求数据。主页可查看连接状态、发送到电脑的频率和上次待机耗时。保留 [0.6.6 的舌头控制设置](packaging/RECEIVER.md)。
 
 ## 准备文件
 
 需要已取得 Root 权限并安装 Magisk 的 **PICO 4 Pro**、装有 **VRCFaceTracking 5.4.5 或 6** 的 Windows 电脑，以及支持相应表情通道的虚拟形象。
 
-| 测试版文件 | 用途 |
+| 下载文件 | 用途 |
 | --- | --- |
-| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-1.0.1-test.1.apk) | 在 PICO 上安装，先检查固件。 |
-| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-Magisk-1.0.1-test.1.zip) | 覆盖更新 PicoET-Enhance。仅向与本安装包匹配的 APK 提供本地相机帧。 |
-| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip) | 在电脑端用 VRCFaceTracking 直接导入 ZIP。 |
-| [`SHA256SUMS-1.0.1-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/SHA256SUMS-1.0.1-PC-0.6.6.txt) | 用于核对以上三个文件。 |
+| [`LumaFace-1.1.0.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/LumaFace-1.1.0.apk) | 在 PICO 上安装，先检查固件。 |
+| [`LumaFace-Magisk-1.1.0.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/LumaFace-Magisk-1.1.0.zip) | 覆盖更新 PicoET-Enhance。仅向与本安装包匹配的 APK 提供本地相机帧。 |
+| [`LumaFace-VRCFT-0.6.7.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/LumaFace-VRCFT-0.6.7.zip) | 在电脑端用 VRCFaceTracking 直接导入 ZIP。 |
+| [`SHA256SUMS-1.1.0-PC-0.6.7.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/SHA256SUMS-1.1.0-PC-0.6.7.txt) | 用于核对以上三个文件。 |
+
+可在安装前[检查整套文件](docs/BUILD.md)。工具会核对三个文件的校验值，并确认 Magisk 模块与当前 APK 完全匹配。
+
+**从旧版升级** · 先备份当前可用的 Magisk ZIP 和电脑端设置。直接覆盖安装 APK，检查固件后再安装配套的 Magisk 模块，重启 PICO 一次。将电脑端 ZIP 直接导入 VRCFaceTracking，无需解压，然后彻底退出并重新启动 VRCFT。覆盖更新可保留快速配置，卸载应用会将其删除。[上一版 1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1)
+
+**安装前请注意** · PicoET 基于固件 5.13.7。在一台系统显示 5.13.8 的 PICO 4 Pro 上，两项系统库校验均通过。其他版本仍须单独验证。一次重启时出现黑屏，使用电源键重新启动后恢复，随后单独重启了追踪服务。黑屏原因尚未确定。请先备份原版 Magisk ZIP 并检查固件。[测试报告](docs/TESTS.md)
+
+![中文主界面，包括固件检查、模型选择和实时预览](docs/images/home-zh.png)
+
+## 一分钟检查待机
+
+1. 开始追踪，确认预览中眼动和嘴部都有数据。使用无线网络时关闭**仅限 USB**。若要合并两组伸舌幅度，请选用**快速配置**并关闭**使用 PICO 原生伸舌幅度**。
+2. 短按电源键，等待几秒后唤醒 PICO。若无线网络尚未恢复，应用会等待连接。待机会中断进行中的校准，上次保存的配置仍然保留。
+3. 打开**自动待机 → 查看详情**。应用会记录暂停所用的时间，以及唤醒到收到第一组新传感器数据的时间。发送频率表示应用发往电脑的数据量。请在镜子中确认虚拟形象的表现。
+4. 点击**停止追踪**后再次待机并唤醒。追踪应保持关闭。
+
+待机功能已使用合成相机帧在 Android 模拟器中测试。实机红外灯的熄灭时间仍需验证。详情页仅记录应用耗时。固件和其他追踪程序也可能影响红外灯。[测试报告](docs/TESTS.md)
 
 ## 安装步骤
 
@@ -51,7 +50,7 @@
 
 | 检查结果 | 后续操作 |
 | --- | --- |
-| **PICO 文件匹配** | 两个系统库与支持的版本一致。仅在头显上安装时才需要进行下一步。 |
+| **PICO 文件匹配** | 两个系统库与支持的版本一致。请继续执行第 2 步，安装配套的 1.1.0 模块。 |
 | **固件不匹配** | 停止安装，保留原来的 Magisk 模块。 |
 | **无法验证** | 应用无法读取部分文件。Magisk 安装程序会以 Root 权限重新校验两个库。仅在校验成功后继续，切勿跳过检查。 |
 
@@ -93,7 +92,7 @@
 
 ## 检查追踪效果
 
-**一台 PICO 4 Pro 的 USB 测试** · 快速配置在 140 秒内平均每秒产生 88.3 组本地口部识别结果，标准模式在 60 秒内平均为 9.6 组。快速配置有一个两秒区间降至每秒 12.5 组。[测试条件与局限](docs/TESTS.md)
+**之前在一台 PICO 4 Pro 上的 USB 测试** · 快速配置在 140 秒内平均每秒产生 88.3 组本地口部识别结果，标准模式在 60 秒内平均为 9.6 组。快速配置有一个两秒区间降至每秒 12.5 组。[测试条件与局限](docs/TESTS.md)
 
 两侧的条形图表示脸颊，圆点表示舌尖方向。先看头显预览，再检查 VRCFT，最后看虚拟形象。如方向相反，可在设置中分别翻转左右脸颊、舌头水平轴和垂直轴。
 
@@ -116,7 +115,7 @@
 - **相机很快，扩展很慢** · 试试快速配置。平滑参数用于调节响应速度，初始值为 25 毫秒，灵敏度为 110%。
 - **预览正常，虚拟形象异常** · 检查 VRCFT 和形象中的 `CheekPuffLeft`、`CheekPuffRight`、`TongueOut`、`TongueLeft`、`TongueRight`、`TongueUp` 和 `TongueDown`。共用一个鼓腮形态键的形象无法单独显示左右两侧。
 - **无法连接** · 检查网络隔离、防火墙、USB 开关及旧版 Bridge 进程。[USB 模式与传输说明](docs/ARCHITECTURE.md)。
-- **语言** · 新界面、设置和校准支持简体中文、德语和英语。上游高级诊断页面保留中英文。
+- **语言** · 主页、设置、校准和高级诊断均支持简体中文、德语和英语。在诊断页点击**返回**即可回到设置。技术日志中仍有英语消息。
 
 </details>
 

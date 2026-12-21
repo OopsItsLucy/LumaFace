@@ -234,6 +234,7 @@ def android(test=False):
 def host_tests():
     build = DEPS / "tests"
     build.mkdir(exist_ok=True, parents=True)
+    run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_release.py")
     run("bash", "tests/run-host-tests.sh", cwd=ANDROID)
     for project, extra in (("TongueTests", [build / "managed.json"]), ("BridgeTcpTests", [])):
         run("dotnet", "run", "--project", MODULE / "tools" / project, "-c", "Release", "--", *extra)
@@ -263,6 +264,7 @@ def package():
         verify(dist / file, sha)
     (dist / "SHA256SUMS.txt").write_bytes((manifest + "\n").encode())
     print(manifest)
+    run(sys.executable, "tools/verify_release.py", dist / "SHA256SUMS.txt")
 
 
 def main():

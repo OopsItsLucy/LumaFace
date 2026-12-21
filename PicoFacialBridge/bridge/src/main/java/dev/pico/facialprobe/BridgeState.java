@@ -12,6 +12,10 @@ final class BridgeState {
     private static boolean serviceOwnsNetwork;
     static final AtomicLong modeGeneration = new AtomicLong();
     private static boolean serviceOwnsMode;
+    // Runtime only. A paused or waiting service can still be stopped even with no LocalMouth.
+    enum Power { STOPPED, STARTING, TRACKING, WAIT_NETWORK, SLEEPING, WAKING, STOPPING }
+    static volatile Power power = Power.STOPPED;
+    static volatile long lastSleepMs = -1, lastWakeMs = -1;
     static volatile boolean eye, face, udp, peerAwaitingSub, avatarSendFailing;
     static volatile TrackingMode.Info mode = TrackingMode.normal();
     static volatile long packets, eyeFrames, faceFrames;

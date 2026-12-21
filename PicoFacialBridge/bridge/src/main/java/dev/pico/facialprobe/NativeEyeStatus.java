@@ -77,31 +77,32 @@ final class NativeEyeStatus {
         return Data.LIVE;
     }
     static final class Row {
-        final String chinese, english;
+        final String chinese, english, german;
         final int left, right;
         final float minimum, maximum;
         final boolean raw;
-        Row(String chinese, String english, int left, int right, float minimum, float maximum, boolean raw) {
-            this.chinese = chinese; this.english = english; this.left = left; this.right = right;
+        Row(String chinese, String english, String german, int left, int right, float minimum, float maximum, boolean raw) {
+            this.chinese = chinese; this.english = english; this.german = german; this.left = left; this.right = right;
             this.minimum = minimum; this.maximum = maximum; this.raw = raw;
         }
         String code() { return raw ? "PupilRawL / PupilRawR" : NAMES[left] + (right < 0 ? "" : " / " + NAMES[right]); }
         boolean matches(String query) {
             return chinese.contains(query) || english.toLowerCase(java.util.Locale.ROOT).contains(query)
+                    || german.toLowerCase(java.util.Locale.ROOT).contains(query)
                     || code().toLowerCase(java.util.Locale.ROOT).contains(query);
         }
         float value(NativeEyeStatus sample, int field) { return raw ? sample.rawPupil(field) : sample.value(field); }
     }
     static final Row[] ROWS = {
-        new Row("瞳孔直径 · mm", "Pupil diameter · mm", 0, 1, 0, 12, false),
-        new Row("瞳孔原值 · 线上值", "Pupil raw · wire value", 0, 1, 0, 120, true),
-        new Row("原生睁眼度", "Native openness", 2, 3, 0, 1, false),
-        new Row("逐眼视线 X", "Per-eye gaze X", 4, 5, -1, 1, false),
-        new Row("逐眼视线 Y", "Per-eye gaze Y", 6, 7, -1, 1, false),
-        new Row("逐眼视线 Z", "Per-eye gaze Z", 8, 9, -1, 1, false),
-        new Row("合并视线 X", "Combined gaze X", 10, -1, -1, 1, false),
-        new Row("合并视线 Y", "Combined gaze Y", 11, -1, -1, 1, false),
-        new Row("合并视线 Z", "Combined gaze Z", 12, -1, -1, 1, false)
+        new Row("瞳孔直径 · mm", "Pupil diameter · mm", "Pupillendurchmesser · mm", 0, 1, 0, 12, false),
+        new Row("瞳孔原值 · 线上值", "Pupil raw · wire value", "Pupille · Rohwert im Paket", 0, 1, 0, 120, true),
+        new Row("原生睁眼度", "Native openness", "Native Augenöffnung", 2, 3, 0, 1, false),
+        new Row("逐眼视线 X", "Per-eye gaze X", "Blick je Auge X", 4, 5, -1, 1, false),
+        new Row("逐眼视线 Y", "Per-eye gaze Y", "Blick je Auge Y", 6, 7, -1, 1, false),
+        new Row("逐眼视线 Z", "Per-eye gaze Z", "Blick je Auge Z", 8, 9, -1, 1, false),
+        new Row("合并视线 X", "Combined gaze X", "Gemeinsamer Blick X", 10, -1, -1, 1, false),
+        new Row("合并视线 Y", "Combined gaze Y", "Gemeinsamer Blick Y", 11, -1, -1, 1, false),
+        new Row("合并视线 Z", "Combined gaze Z", "Gemeinsamer Blick Z", 12, -1, -1, 1, false)
     };
     static final class Accumulator {
         private byte[] eye;

@@ -33,6 +33,11 @@ body:
         - "Native PICO only"
         - "Could not start"
   - type: textarea
+    id: standby
+    attributes:
+      label: "How long did standby and wake take?"
+      description: "If tested, include the app timings from Auto standby → Details, what you observed about the IR lights and how soon the avatar moved again."
+  - type: textarea
     id: expressions
     attributes:
       label: "What happened?"

@@ -29,6 +29,10 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
     private ulong streamEpoch;
     private int effectiveMask;
     private double nextSubscription;
+    // A silent headset can be asleep, still starting its sensors, or briefly without Wi-Fi.
+    // Ask the already selected peer to confirm the same subscription before retiring it.
+    private const double QuietSeconds = 0.55, ReplySeconds = 0.35;
+    private double probeSent, probeAllowed, fastRetryUntil;
 
     public int BoundPort { get { lock (Gate) return socket?.LocalEndPoint is IPEndPoint ep ? ep.Port : listenPort; } }
 
@@ -55,6 +59,7 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
             int desiredMask = (eyeConfigured ? 1 : 0) | (faceConfigured && !active ? 2 : 0);
             if (desiredMask == requestedMask) return;
             requestedMask = desiredMask;
+            probeSent = probeAllowed = fastRetryUntil = 0;
             if (peer is null || !splitPeer || socket is null) return;
             double now = MonotonicClock.Now;
             subscriptionId = Guid.NewGuid().ToString("N")[..16];
@@ -93,27 +98,15 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
             }
             else
             {
-                // Restart recovery for an established active headset. A stopped Android service
-                // forgets its subscriber. A fresh unicast handshake reaches the same PICO in
-                // about two seconds without abandoning its address or sending a STOP.
-                // Keep the 30 s control timeout for changing peers. Do not disturb an intentional
-                // zero-mask pause, an idle initial handshake, a live heartbeat or a legacy peer.
-                if (splitPeer && subscribed && effectiveMask != 0 && lastData > 0 &&
-                    now - lastActivity >= 2.0 && Current.Protocol == InputProtocol.BridgeSplit)
-                {
-                    ClearSubscription();
-                    splitPeer = awaitingDiscoveryReply = true;
-                    nextSubscription = now;
-                    lastData = 0;
-                    Reset(InputProtocol.BridgeSplit, Current.Capabilities, ConnectionState.MissingFrames,
-                        "Silent PICO stream: refreshing subscription at the same endpoint", timeout: true);
-                }
+                RefreshSilentHeadset(now);
                 if (splitPeer && !subscribed && now >= nextSubscription)
                 {
                     if (awaitingDiscoveryReply)
                     {
                         if (Send(socket!, BridgeControl.Discover, peer)) lastDiscovery = now;
-                        nextSubscription = now + 1;
+                        // Fast retries are unicast and bounded. Multicast discovery keeps its
+                        // configured interval. Never send STOP as part of recovery.
+                        nextSubscription = now + (now < fastRetryUntil ? 0.5 : 1);
                     }
                     else SendSubscription(now);
                 }
@@ -151,6 +144,46 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
         }
         if (sent) lastDiscovery = now;
         nextDiscovery = now + reconnectMs / 1000d;
+    }
+
+    private void RefreshSilentHeadset(double now)
+    {
+        if (!splitPeer || peer is null || socket is null || awaitingDiscoveryReply) return;
+        if (subscribed)
+        {
+            // A zero-mask subscription is a deliberate pause. Even a silent tracking service
+            // can acknowledge an idempotent request without changing its epoch or sensor state.
+            if (effectiveMask == 0 || Current.Protocol != InputProtocol.BridgeSplit)
+            {
+                probeSent = 0;
+                return;
+            }
+            if (probeSent != 0 && lastActivity >= probeSent) probeSent = 0;
+            if (probeSent == 0)
+            {
+                if (now < probeAllowed || now - lastActivity < QuietSeconds) return;
+                SendSubscription(now);
+                probeSent = now;
+                probeAllowed = now + 1.5;
+                return;
+            }
+            if (now - probeSent < ReplySeconds) return;
+        }
+        else
+        {
+            // Sleep can also land between the mode announcement and the first ACK.
+            // A restarted headset has forgotten this endpoint and ignores bare SUB retries.
+            if (now < nextSubscription || now - lastActivity < 0.9) return;
+        }
+
+        // Re-discover the same endpoint only. New identity, no stale samples, no transport
+        // changes. This also covers a previous ACK with zero sensor frames before sleep.
+        ClearSubscription();
+        splitPeer = awaitingDiscoveryReply = true;
+        fastRetryUntil = now + 8;
+        lastData = 0;
+        Reset(InputProtocol.BridgeSplit, Current.Capabilities, ConnectionState.MissingFrames,
+            "Silent PICO stream: refreshing subscription at the same endpoint", timeout: true);
     }
 
     protected override void Receive(Socket receiver, IPEndPoint sender, ReadOnlySpan<byte> bytes, double now)
@@ -236,6 +269,7 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
                 bool keepEyes = renegotiating && (mask & 1) != 0;
                 renegotiating = false; awaitingDiscoveryReply = false;
                 subscribed = true; streamEpoch = epoch; effectiveMask = mask;
+                probeSent = probeAllowed = fastRetryUntil = 0;
                 if (keepEyes)
                     ReacknowledgePreservingEyes(requestedMask, mask, epoch);
                 else
@@ -304,6 +338,7 @@ public sealed class BridgeUdpSource : UdpTrackingSource, IBridgeTrackingSource
         subscriptionId = Guid.NewGuid().ToString("N")[..16];
         splitPeer = subscribed = renegotiating = awaitingDiscoveryReply = false;
         streamEpoch = 0; effectiveMask = 0; nextSubscription = 0;
+        probeSent = probeAllowed = fastRetryUntil = 0;
     }
 
     private void SendSubscription(double now)

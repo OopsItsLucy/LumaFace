@@ -2,7 +2,7 @@
 
 [English setup](../README.md) · [Deutsche Anleitung](../README.de.md) · [中文安装说明](../README.zh-CN.md) · [Architecture](ARCHITECTURE.md) · [Tests](TESTS.md)
 
-This archive contains **PICO 1.0.1-test.1** and **VRCFT 0.6.6**. Only pair an APK with the Magisk ZIP made from the same signed APK. These steps build locally and do not install anything on your headset or computer.
+This archive contains **PICO 1.1.0** and **VRCFT 0.6.7**. Only pair an APK with the Magisk ZIP made from the same signed APK. These steps build locally and do not install anything on your headset or computer.
 
 ## Build the PC receiver on its own
 
@@ -12,7 +12,7 @@ With Python 3.11+, Git and the .NET 10 SDK, use this command at the repository r
 python3 tools/build.py receiver
 ```
 
-The result is `dist/LumaFace-VRCFT-0.6.6.zip`. The helper also prints its SHA-256 digest. This target skips the Android model, signing keys and Magisk. The v1.0.1 release keeps the exact files from Test 2. Component versions remain 1.0.1-test.1 for the signed PICO pair and 0.6.6 for the PC module. Release builds omit revision and symbol metadata tied to the checkout. Use a Debug build for symbols. Different SDK or dependency versions can still change a local hash.
+The result is `dist/LumaFace-VRCFT-0.6.7.zip`. The helper also prints its SHA-256 digest. This target skips the Android model, signing keys and Magisk. Release builds omit revision and symbol metadata tied to the checkout. Use a Debug build for symbols. Different SDK or dependency versions can still change a local hash.
 
 ## Toolchain
 
@@ -60,7 +60,17 @@ python3 tools/build.py all --accept-dinov3
 unset BRIDGE_KEYSTORE_PASSWORD BRIDGE_KEY_PASSWORD
 ```
 
-Output is written to `dist/`. The helper checks the APK signature before hashing the APK and building the matching module. The public release renames the three-file manifest to `SHA256SUMS-1.0.1-PC-0.6.6.txt`. For a local consistency check run `(cd dist && shasum -a 256 -c SHA256SUMS.txt)` or use `sha256sum -c` on Linux. For Windows you can inspect a file with `Get-FileHash -Algorithm SHA256`.
+Output is written to `dist/`. The helper checks the APK signature before hashing the APK and building the matching module. The public release renames the three-file manifest to `SHA256SUMS-1.1.0-PC-0.6.7.txt`. For a local consistency check run `(cd dist && shasum -a 256 -c SHA256SUMS.txt)` or use `sha256sum -c` on Linux. For Windows you can inspect a file with `Get-FileHash -Algorithm SHA256`.
+
+[verify_release.py](../tools/verify_release.py) reads the three files without installing or extracting them. It checks the hashes against the manifest, compares the full APK digest with the Magisk service script and verifies the receiver version and DLL layout. Obtain the manifest from a trusted source. Matching checksums alone cannot authenticate a publisher or determine firmware compatibility.
+
+```bash
+# Built locally
+python3 tools/verify_release.py dist/SHA256SUMS.txt
+
+# Or place all four public downloads in one folder
+python3 tools/verify_release.py /path/to/downloads/SHA256SUMS-1.1.0-PC-0.6.7.txt
+```
 
 **Never combine a locally rebuilt APK with the published Magisk ZIP.** The module checks the entire APK file. Signing, code changes and even build metadata change the digest. A different signing certificate also prevents an in-place Android update. Avoid uninstalling a working app without considering the loss of private calibration data.
 
@@ -71,7 +81,7 @@ Output is written to `dist/`. The helper checks the APK signature before hashing
 | `inputs --accept-dinov3` | Fetch the two hashed inputs. Check the existing model card data and license. |
 | `native` | Generate the controller and daemon sources and compile the two ARM64 executables. |
 | `receiver` | Fetch and build the pinned VRCFT 5.4.5 source and compile the .NET module and package its importable ZIP. |
-| `test` | Build the receiver and run the Java and .NET host suites. No signing key required. |
+| `test` | Build the receiver and run the package, Java and .NET host suites. No signing key required. |
 | `app --accept-dinov3` | Build and verify the signed release APK. |
 | `emulator-build --accept-dinov3` | Build separate replay fixtures and an instrumentation APK for a disposable ARM64 emulator. |
 | `all --accept-dinov3` | Build components, run host tests, sign the APK and create both ZIPs and checksums. |
@@ -88,6 +98,6 @@ The SDK checkout is under `.deps/vrcft5`. To reuse a clean checkout, set `VRCFT_
 - The [Android app](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe) uses package ID `dev.pico.lumaface` while keeping the original Java namespace for JNI. Localized UI strings are in `res/values`, `res/values-de` and `res/values-zh`.
 - The [Fast mapping](../UnifiedPicoModule/Mapping/FastTongueMotion.cs) applies the optional response after decoding. [Receiver settings](../packaging/RECEIVER.md) include a 0.6.5 compatibility preset.
 - The [C# decoder](../UnifiedPicoModule/Protocol/HeadsetMouth.cs) and [Android encoder](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/MouthMath.java) must agree on every byte. Extend the [protocol tests](../PicoFacialBridge/tests/LumaMathTest.java) and the [receiver tests](../UnifiedPicoModule/tools/TongueTests/Program.cs) together.
-- The Android version reads 1.0.1-test.1 with version code 101. The receiver has its own version 0.6.6 and the base Magisk module has its own version history. The three release filenames and SHA-256 list identify the test set.
+- The Android version reads 1.1.0 with version code 110. The receiver has its own version 0.6.7 and the base Magisk module has version code 42 under the existing `picoet-enhance` ID. The three release filenames and SHA-256 list identify the release.
 
 See [the test instructions](TESTS.md) for a disposable emulator and the exact host revisions used during verification.

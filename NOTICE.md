@@ -26,6 +26,8 @@ The Standard mode includes **[Wolala's pico_mouth50_lite_v2](https://huggingface
 
 ## Release verification
 
-Use `SHA256SUMS-1.0.1-PC-0.6.6.txt` for [LumaFace v1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1). All three payloads are byte-identical to [Test 2](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.2). The APK and Magisk archive retain their paired 1.0.1-test.1 build identifiers. The receiver is 0.6.6. Its in-box guide still links to the Test 2 release with the same files. Use `SHA256SUMS-1.0.1-test.1-PC-0.6.5.txt` for the [1.0.1-test.1 release](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1-test.1). The [Beta 1 pre-release](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.0-beta.1) has separate checksums for its earlier binaries. The APK's signing certificate SHA-256 fingerprint is `8e51b7eed41020e12f901ce46bcc98fc836a04d384c29b03af71345052afaee8`. This public fingerprint identifies the signing certificate. It differs from the per-file hash used by the local pairing check.
+Use [SHA256SUMS-1.1.0-PC-0.6.7.txt](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/SHA256SUMS-1.1.0-PC-0.6.7.txt) for [LumaFace v1.1.0](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.1.0). The signed PICO app and matching camera module are 1.1.0. The VRCFT receiver is 0.6.7. The [previous release](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1) and older tags have separate checksums.
+
+The APK's signing certificate SHA-256 fingerprint is `8e51b7eed41020e12f901ce46bcc98fc836a04d384c29b03af71345052afaee8`. This public fingerprint identifies the signing certificate. It differs from the per-file hash used by the local pairing check.
 
 Screenshots are from an Android emulator. Calibration targets are shown with generated input. The public source, source archive and installable packages exclude personal calibration data, raw face recordings and signing keys.

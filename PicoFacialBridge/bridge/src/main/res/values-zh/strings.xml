@@ -49,8 +49,8 @@
     <string name="usb_peer">TCP 127.0.0.1:%1$d · 请在电脑端用 ADB 转发此端口</string>
     <string name="detail_unsupported">当前头显型号或 PICO OS 版本暂不支持此免 Root 接口。</string>
     <string name="detail_error">追踪出现错误，请到诊断页查看详情</string>
-    <string name="detail_retry">连接失败，每 5 秒重试一次</string>
-    <string name="detail_retry_tracking">无法启动追踪：请佩戴头显，并确认 PICO 系统设置已开启眼动与面部追踪（每 5 秒重试）</string>
+    <string name="detail_retry">连接失败，正在自动重试</string>
+    <string name="detail_retry_tracking">无法启动追踪：请佩戴头显，并确认 PICO 系统设置已开启眼动与面部追踪（自动重试）</string>
     <string name="client_none">尚未发现</string>
     <string name="client_stop">客户端已发送停止指令</string>
     <string name="client_timeout">客户端连接超时</string>

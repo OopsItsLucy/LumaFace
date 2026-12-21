@@ -78,6 +78,7 @@ public final class LumaCheck extends Instrumentation {
         SharedPreferences p = BridgePreferences.get(c);
         p.edit()
                 .putInt(LocalMouth.MODE, LocalMouth.MODEL)
+                .putBoolean(LocalMouth.PICO_LENGTH, false)
                 .putBoolean(LocalMouth.CONSENT, true)
                 .commit();
         try (LocalMouth m = new LocalMouth(c)) {
@@ -177,6 +178,14 @@ public final class LumaCheck extends Instrumentation {
             status("guided session saved and decoded");
             runOnMainSync(b::finish);
             SystemClock.sleep(400);
+            // Fast defaults to native extension. With no native service the preview
+            // length is zero, and only the extension bit is cleared on the wire.
+            MouthMath.Result nativeLength = m.latest;
+            check(nativeLength != null && nativeLength.valid == (639 & ~1)
+                    && nativeLength.values[0] == 0, "native length mask");
+            status("native extension retained, other profile channels valid");
+            // Exercise the combined receiver setup for the complete 17-pose replay.
+            p.edit().putBoolean(LocalMouth.PICO_LENGTH, false).commit();
             for (int i = 0; i < 17; i++) {
                 try (FileOutputStream file = c.openFileOutput("target", 0)) {
                     file.write(i + 17);
@@ -242,7 +251,8 @@ public final class LumaCheck extends Instrumentation {
     void runTransport(Context c, boolean usb) throws Exception {
         prepare(c);
         SharedPreferences p = BridgePreferences.get(c);
-        p.edit().clear().putInt(LocalMouth.MODE, LocalMouth.FAST).commit();
+        p.edit().clear().putInt(LocalMouth.MODE, LocalMouth.FAST)
+                .putBoolean(LocalMouth.PICO_LENGTH, false).commit();
         BridgeTransport.NetworkBinder binder =
                 new BridgeTransport.NetworkBinder() {
                     public BridgeTransport.BindResult bind(
@@ -348,15 +358,105 @@ public final class LumaCheck extends Instrumentation {
         }
     }
 
+    private void prepareStandby(Context c) throws Exception {
+        // This fixture owns the application data on a disposable AOSP emulator.
+        check(android.os.Build.FINGERPRINT.contains("emulator")
+                && android.os.Build.VERSION.SDK_INT == 29, "Disposable Android 10 emulator required");
+        prepare(c);
+        check(BridgePreferences.get(c).edit().clear()
+                .putInt(LocalMouth.MODE, LocalMouth.FAST)
+                .putBoolean(LocalMouth.PICO_LENGTH, false)
+                .putInt(LocalMouth.GAIN, 125)
+                .putBoolean(BridgePreferences.USB_ONLY, parameters.getString("link", "usb").equals("usb"))
+                .putString(LumaLanguage.KEY, parameters.getString("locale", "de"))
+                .commit(), "standby settings");
+        status("Synthetic Fast profile ready");
+    }
+
+    private void powerKey(boolean awake) throws IOException {
+        // Real Android display transitions. Only the test APK has instrumentation access.
+        String command = awake ? "input keyevent KEYCODE_WAKEUP" : "input keyevent KEYCODE_SLEEP";
+        try (InputStream out = new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                getUiAutomation().executeShellCommand(command))) {
+            while (out.read() != -1) { /* wait for input to finish */ }
+        }
+    }
+
+    /**
+     * Exercise power events, the session gate and the local socket without PICO permissions.
+     * The daemon feeds artificial patterns. No vendor tracking service or IR hardware is assumed.
+     */
+    void runStandby(Context c) throws Exception {
+        prepareStandby(c);
+        byte[] before = LocalMouth.storage(c).readFully();
+        TrackingGate gate = new TrackingGate();
+        HeadsetPower[] monitor = new HeadsetPower[1];
+        java.util.concurrent.BlockingQueue<TrackingGate.Next> transitions =
+                new java.util.concurrent.LinkedBlockingQueue<>();
+        try {
+            powerKey(true);
+            runOnMainSync(() -> {
+                monitor[0] = new HeadsetPower(c, new android.os.Handler(c.getMainLooper()), awake -> {
+                    TrackingGate.Next next = gate.screen(awake);
+                    if (next != TrackingGate.Next.NONE) transitions.offer(next);
+                });
+                TrackingGate.Next start = gate.request(true, false);
+                if (start != TrackingGate.Next.PARK) transitions.offer(start);
+            });
+            for (int i = 0; i < 3; i++) {
+                check(transitions.poll(5, java.util.concurrent.TimeUnit.SECONDS) == TrackingGate.Next.START,
+                        "missing or duplicate start");
+                try (LocalMouth mouth = new LocalMouth(c)) {
+                    check(mouth.latest == null, "stale result at start");
+                    mouth.request(true);
+                    long end = SystemClock.elapsedRealtime() + 4000;
+                    while (mouth.nextPacket(73 + i, 3) == null && SystemClock.elapsedRealtime() < end)
+                        SystemClock.sleep(10);
+                    check(mouth.connected && mouth.computed.hz(System.nanoTime()) > 0,
+                            "no fresh camera output");
+                    powerKey(false);
+                    check(transitions.poll(5, java.util.concurrent.TimeUnit.SECONDS) == TrackingGate.Next.DRAIN,
+                            "missed sleep");
+                    check(gate.cancelled.get(), "not cancelled");
+                    mouth.stopCapture();
+                    check(mouth.nextPacket(73 + i, 3) == null, "frame after stop");
+                }
+                check(LocalMouth.live == null, "camera left open");
+                runOnMainSync(() -> transitions.offer(gate.finished(false)));
+                check(transitions.poll() == TrackingGate.Next.PARK, "worker restarted in sleep");
+                if (i == 2) {
+                    runOnMainSync(() -> transitions.offer(gate.request(false, false)));
+                    check(transitions.poll() == TrackingGate.Next.STOP, "manual stop");
+                }
+                powerKey(true);
+            }
+            check(transitions.poll(600, java.util.concurrent.TimeUnit.MILLISECONDS) == null,
+                    "wake ignored manual stop");
+            runOnMainSync(() -> transitions.offer(gate.asleep() ? TrackingGate.Next.ERROR : TrackingGate.Next.NONE));
+            check(transitions.poll() == TrackingGate.Next.NONE, "display did not wake");
+            check(Arrays.equals(before, LocalMouth.storage(c).readFully()), "profile changed");
+            status("Standby OK · three sleep/wake cycles, fresh frames, stop and profile");
+        } finally {
+            runOnMainSync(() -> {
+                if (monitor[0] != null) monitor[0].close();
+                gate.destroy();
+            });
+            powerKey(true);
+        }
+    }
+
     public void onStart() {
         Bundle result = new Bundle();
         try {
             Context c = getTargetContext();
             load();
-            if (parameters.getString("test", "").equals("model")) runModel(c);
-            else if (parameters.getString("test", "").equals("guide")) runGuide(c);
-            else if (parameters.getString("test", "").equals("usb")) runTransport(c, true);
-            else if (parameters.getString("test", "").equals("udp")) runTransport(c, false);
+            String test = parameters.getString("test", "");
+            if (test.equals("standbySetup")) prepareStandby(c);
+            else if (test.equals("standby")) runStandby(c);
+            else if (test.equals("model")) runModel(c);
+            else if (test.equals("guide")) runGuide(c);
+            else if (test.equals("usb")) runTransport(c, true);
+            else if (test.equals("udp")) runTransport(c, false);
             else runCamera(c);
             result.putString("result", log.toString() + "OK");
             finish(Activity.RESULT_OK, result);

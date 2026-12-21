@@ -77,7 +77,7 @@
     <string name="lf_native_only">仅用 PICO</string>
     <string name="lf_missing_license">缺少许可协议文件。</string>
     <string name="lf_get_started">设置 LumaFace</string>
-    <string name="lf_instructions">1. 点击“检查固件”。如有文件不匹配，请保留现有模块。否则在 Magisk 中安装配套的 LumaFace 版 PicoET-Enhance，重启头显。请勿同时运行旧版 Bridge。\n\n2. 在 PICO 设置中开启眼动和面部追踪。启动 LumaFace 并授予两项权限。\n\n3. 在 VRCFaceTracking 中安装 LumaFace 接收模块 ZIP，禁用其他 PICO 接收模块并重启 VRCFT。请使用可信网络，追踪数据未加密。\n\n4. 虚拟形象需支持独立的左右脸颊和舌头方向。用预览检查方向，可在设置中交换左右。\n\n前两个频率表示 PICO 新的眼动和嘴部数据。相机表示收到的嘴部图像，扩展表示计算结果。VRChat 的 OSC 频率可能不同。</string>
+    <string name="lf_instructions">1. 点击“检查固件”。如有文件不匹配，请保留现有模块。否则在 Magisk 中安装LumaFace-Magisk-1.1.0.zip，重启头显。请勿同时运行旧版 Bridge。\n\n2. 在 PICO 设置中开启眼动和面部追踪。启动 LumaFace 并授予两项权限。\n\n3. 将 LumaFace-VRCFT-0.6.7.zip 直接导入 VRCFaceTracking，禁用其他 PICO 接收模块并重启 VRCFT。请使用可信网络，追踪数据未加密。\n\n4. 虚拟形象需支持独立的左右脸颊和舌头方向。用预览检查方向，可在设置中交换左右。\n\n5. 短按电源键暂停追踪，唤醒后自动恢复。手动停止后，追踪会保持关闭。\n\n前两个频率表示 PICO 新的眼动和嘴部数据。相机表示收到的嘴部图像，扩展表示计算结果。VRChat 的 OSC 频率可能不同。</string>
     <string name="lf_ok">知道了</string>
     <string name="lf_transmission">传输</string>
     <string name="lf_face_and_tongue">面部和舌头</string>
@@ -91,10 +91,10 @@
     <string name="lf_delete">删除</string>
     <string name="lf_erased">已删除快速配置</string>
     <string name="lf_model_license">阅读 DINOv3 许可协议</string>
-    <string name="lf_credit">LumaFace 1.0.1-test.1   ·   基于 Wolala 的 PicoEnhance</string>
+    <string name="lf_credit">LumaFace 1.1.0   ·   基于 Wolala 的 PicoEnhance</string>
     <string name="lf_movements">舌头和脸颊</string>
     <string name="lf_pico_length">使用 PICO 原生伸舌幅度</string>
-    <string name="lf_pico_length_note">在快速配置中，PICO 测量伸舌幅度，个人配置负责方向、卷舌和脸颊。关闭后，伸舌幅度也由个人配置计算。</string>
+    <string name="lf_pico_length_note">开启后，仅由 PICO 决定伸舌幅度。保持关闭可让电脑端接收器同时使用快速配置测得的伸舌幅度。</string>
     <string name="lf_gain">灵敏度</string>
     <string name="lf_smoothing">平滑</string>
     <string name="lf_filter_note">降低平滑度可加快响应，提高平滑度可减少细微抖动。</string>
@@ -195,6 +195,21 @@
     <string name="lf_system">跟随系统</string>
     <string name="lf_language_button">语言  ·  DE / EN / 中文</string>
     <string name="lf_matching">针对配套 Magisk 模块</string>
-    <string name="lf_in_progress">正在校准…</string>
     <string name="lf_hold_help">校准时暂停预览。</string>
+    <string name="lf_sleeping">待机中</string>
+    <string name="lf_sleep_detail">追踪已暂停，唤醒 PICO 后将自动恢复。</string>
+    <string name="lf_network_wait">等待网络</string>
+    <string name="lf_network_detail">相机已关闭。本地网络就绪后将自动开始追踪。</string>
+    <string name="lf_waking">正在恢复追踪…</string>
+    <string name="lf_stopping">正在停止追踪…</string>
+    <string name="lf_sleep_title">自动待机</string>
+    <string name="lf_sleep_hint">息屏时暂停追踪，唤醒 PICO 后自动恢复。</string>
+    <string name="lf_sleep_sheet">短按电源键即可暂停追踪并释放本地相机。切换至 Virtual Desktop 时追踪继续运行。\n\n如果手动停止追踪，唤醒后将保持关闭。待机会中断尚未完成的校准，已保存的配置不受影响。</string>
+    <string name="lf_sleep_measured">应用在 %1$d 毫秒后暂停</string>
+    <string name="lf_wake_measured">追踪在 %1$d 毫秒后恢复</string>
+    <string name="lf_sleep_explain">时间仅表示应用停止采集和唤醒后收到新传感器数据的耗时，无法测量红外灯或 VRChat 的连接状态。</string>
+    <string name="lf_details">查看详情</string>
+    <string name="lf_pc_rates">发送到电脑</string>
+    <string name="lf_pc_off">电脑未连接</string>
+    <string name="lf_paused_auto">自动暂停</string>
 </resources>

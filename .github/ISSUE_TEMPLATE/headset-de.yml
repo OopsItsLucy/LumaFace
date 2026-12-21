@@ -33,6 +33,11 @@ body:
         - "Nur PICO"
         - "Start nicht möglich"
   - type: textarea
+    id: standby
+    attributes:
+      label: "Wie lange dauert der Standby-Wechsel?"
+      description: "Falls getestet, nenne die App-Zeiten unter „Automatischer Standby → Details“, deine Beobachtung zu den IR-Lampen und die Zeit, bis sich der Avatar wieder bewegt."
+  - type: textarea
     id: expressions
     attributes:
       label: "Was hast du beobachtet?"

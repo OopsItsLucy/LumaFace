@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 # Apply focused, single-match edits to the pinned upstream sources. Refuse
@@ -44,4 +45,16 @@ daemon = daemon.replace(
     std::memset(image.slots[index].pixels,0,sizeof(image.slots[index].pixels));
     --image.in_use;""",
 )
+# The stock PC camera server keeps its own Binder lease for five seconds
+# in case a remote reader reconnects. Our only reader is a paired local
+# app. Socket closure must release this independent lease immediately,
+# including on screen-off. Leave the upstream worker and retry logic intact.
+start = daemon.index("        static constexpr uint64_t lease_grace_ns")
+end = daemon.index("        demand.want(lease_wanted);", start)
+assert hashlib.sha256(daemon[start:end].encode()).hexdigest() == "9cd4b2aaf908d1340fab34242aca16cec02729abba371f7e75ba431aee2651b4"
+daemon = daemon[:start] + "        const bool lease_wanted = wanted && !stopping;\n" + daemon[end:]
+declarations = "    uint64_t lease_grace_until = 0;\n    bool prev_wanted = false;\n"
+assert daemon.count(declarations) == 1
+daemon = daemon.replace(declarations, "")
+assert "lease_grace" not in daemon and "prev_wanted" not in daemon
 Path("local-camera/daemon.cpp").write_text(daemon)

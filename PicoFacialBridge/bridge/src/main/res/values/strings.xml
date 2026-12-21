@@ -49,8 +49,8 @@
     <string name="usb_peer">TCP 127.0.0.1:%1$d · Forward this port with ADB on the PC</string>
     <string name="detail_unsupported">This headset model or PICO OS version is not supported by the rootless interface.</string>
     <string name="detail_error">Tracking error; open Diagnostics for details</string>
-    <string name="detail_retry">Connection failed; retrying every 5 seconds</string>
-    <string name="detail_retry_tracking">Cannot start tracking: wear headset and enable Eye &amp; Face Tracking in PICO settings (retrying every 5s)</string>
+    <string name="detail_retry">Connection failed. Retrying automatically.</string>
+    <string name="detail_retry_tracking">Cannot start tracking: wear headset and enable Eye &amp; Face Tracking in PICO settings (automatic retry)</string>
     <string name="client_none">Not discovered</string>
     <string name="client_stop">Client sent STOP</string>
     <string name="client_timeout">Client timed out</string>

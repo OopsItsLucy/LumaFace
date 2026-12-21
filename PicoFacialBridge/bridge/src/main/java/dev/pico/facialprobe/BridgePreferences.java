@@ -8,7 +8,7 @@ import java.util.Locale;
 final class BridgePreferences {
     static final String USB_ONLY = "usb_only";
     static boolean usbOnly(SharedPreferences prefs) { return prefs.getBoolean(USB_ONLY, false); }
-    static final String EYE = "transmit_eye", FACE = "transmit_face", GAZE = "transmit_gaze", LANGUAGE = "language";
+    static final String EYE = "transmit_eye", FACE = "transmit_face", GAZE = "transmit_gaze", LANGUAGE = "lf_diagnostics_language";
     static SharedPreferences get(Context context) { return context.getSharedPreferences("bridge", Context.MODE_PRIVATE); }
     static int selection(SharedPreferences prefs) {
         return (prefs.getBoolean(EYE, true) ? 1 : 0) | (prefs.getBoolean(FACE, true) ? 2 : 0);
@@ -21,8 +21,9 @@ final class BridgePreferences {
         return selection(prefs) | (gazeEnabled(prefs) ? 1 : 0);
     }
     static String language(Context context) {
-        String fallback = context.getResources().getConfiguration().getLocales().get(0).getLanguage().equals("zh") ? "zh" : "en";
-        return "zh".equals(get(context).getString(LANGUAGE, fallback)) ? "zh" : "en";
+        String choice = get(context).getString(LANGUAGE, null);
+        if ("de".equals(choice) || "zh".equals(choice) || "en".equals(choice)) return choice;
+        return LumaLanguage.wrap(context).getResources().getConfiguration().getLocales().get(0).getLanguage();
     }
     static Context localized(Context context) {
         Configuration config = new Configuration(context.getResources().getConfiguration());

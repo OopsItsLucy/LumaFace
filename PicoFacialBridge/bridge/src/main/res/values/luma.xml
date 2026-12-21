@@ -77,7 +77,7 @@
     <string name="lf_native_only">PICO only</string>
     <string name="lf_missing_license">License file missing.</string>
     <string name="lf_get_started">Set up LumaFace</string>
-    <string name="lf_instructions">1. Select “Firmware check”. If either file differs, keep your current module. Otherwise install the matching LumaFace build of PicoET-Enhance in Magisk and reboot. Keep the old bridge stopped.\n\n2. Enable eye and face tracking in PICO settings. Start LumaFace and grant both permissions.\n\n3. Install the LumaFace module ZIP in VRCFaceTracking, disable other PICO receivers and restart VRCFT. Use a trusted network. Tracking data is unencrypted.\n\n4. Your avatar needs separate cheek and tongue directions. Check both sides in the preview. You can swap them in Settings.\n\nThe first two rates count new PICO eye and mouth samples. Camera counts mouth images. Extra counts computed results. The OSC rate in VRChat can differ.</string>
+    <string name="lf_instructions">1. Select “Firmware check”. If either file differs, keep your current module. Otherwise install LumaFace-Magisk-1.1.0.zip in Magisk and reboot. Keep the old bridge stopped.\n\n2. Enable eye and face tracking in PICO settings. Start LumaFace and grant both permissions.\n\n3. Import LumaFace-VRCFT-0.6.7.zip directly in VRCFaceTracking, disable other PICO receivers and restart VRCFT. Use a trusted network. Tracking data is unencrypted.\n\n4. Your avatar needs separate cheek and tongue directions. Check both sides in the preview. You can swap them in Settings.\n\n5. Briefly press the power button to pause tracking. Wake the headset to resume. A manual stop stays in effect.\n\nThe first two rates count new PICO eye and mouth samples. Camera counts mouth images. Extra counts computed results. The OSC rate in VRChat can differ.</string>
     <string name="lf_ok">Got it</string>
     <string name="lf_transmission">TRANSMISSION</string>
     <string name="lf_face_and_tongue">Face and tongue</string>
@@ -91,10 +91,10 @@
     <string name="lf_delete">Delete</string>
     <string name="lf_erased">Fast profile deleted</string>
     <string name="lf_model_license">Read DINOv3 license</string>
-    <string name="lf_credit">LumaFace 1.0.1-test.1   ·   based on Wolala’s PicoEnhance</string>
+    <string name="lf_credit">LumaFace 1.1.0   ·   based on Wolala’s PicoEnhance</string>
     <string name="lf_movements">TONGUE AND CHEEKS</string>
     <string name="lf_pico_length">Use PICO tongue extension</string>
-    <string name="lf_pico_length_note">In Fast profile, PICO controls how far the tongue sticks out. Your profile controls direction, roll and cheeks. Turn this off to use the profile for extension too.</string>
+    <string name="lf_pico_length_note">When enabled, PICO alone controls how far the tongue sticks out. Leave this off so the PC receiver can also use extension from your Fast profile.</string>
     <string name="lf_gain">Sensitivity</string>
     <string name="lf_smoothing">Smoothing</string>
     <string name="lf_filter_note">Less smoothing responds faster. More smoothing reduces small unintended movements.</string>
@@ -195,7 +195,6 @@
     <string name="lf_system">System language</string>
     <string name="lf_language_button">Language  ·  DE / EN / 中文</string>
     <string name="lf_matching">For the included Magisk module</string>
-    <string name="lf_in_progress">Calibrating…</string>
     <string name="lf_hold_help">No predictions during calibration.</string>
     <string-array name="lf_poses" translatable="false">
         <item>@string/lf_neutral</item>
@@ -216,4 +215,20 @@
         <item>@string/lf_tongue_dr</item>
         <item>@string/lf_tongue_roll</item>
     </string-array>
+    <string name="lf_sleeping">Standby</string>
+    <string name="lf_sleep_detail">Tracking paused. Wake your PICO to resume.</string>
+    <string name="lf_network_wait">Waiting for Wi-Fi</string>
+    <string name="lf_network_detail">The camera is off. Tracking starts when the local network is ready.</string>
+    <string name="lf_waking">Resuming tracking…</string>
+    <string name="lf_stopping">Stopping tracking…</string>
+    <string name="lf_sleep_title">Auto standby</string>
+    <string name="lf_sleep_hint">Screen off pauses tracking. Wake your PICO to resume.</string>
+    <string name="lf_sleep_sheet">A short press of the power button pauses tracking and releases the local camera. Switching to Virtual Desktop keeps tracking active.\n\nTracking resumes only if you left it running. Sleep cancels an unfinished calibration. Your saved profile stays on the headset.</string>
+    <string name="lf_sleep_measured">App paused in %1$d ms</string>
+    <string name="lf_wake_measured">Tracking back in %1$d ms</string>
+    <string name="lf_sleep_explain">The times cover the pause and the first fresh sensor values after wake. They do not measure the IR lights or the connection to VRChat.</string>
+    <string name="lf_details">Details</string>
+    <string name="lf_pc_rates">Sent to PC</string>
+    <string name="lf_pc_off">No PC connected</string>
+    <string name="lf_paused_auto">Auto pause</string>
 </resources>

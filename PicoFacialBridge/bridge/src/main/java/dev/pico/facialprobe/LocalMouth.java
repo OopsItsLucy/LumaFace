@@ -39,6 +39,7 @@ final class LocalMouth implements AutoCloseable {
     private final Context app;
     private final SharedPreferences prefs;
     private final Object queue = new Object();
+    private final Object demandChanged = new Object();
     private final ArrayDeque<MouthMath.Frame> pool = new ArrayDeque<>();
     private MouthMath.Frame pending;
     private final Thread source, worker;
@@ -111,6 +112,7 @@ final class LocalMouth implements AutoCloseable {
             generation++;
         }
         if (!wanted()) stopIO();
+        signalDemand();
     }
 
     /**
@@ -138,6 +140,7 @@ final class LocalMouth implements AutoCloseable {
         generation++;
         latest = null;
         modelError = 0;
+        signalDemand();
         return training;
     }
 
@@ -190,6 +193,28 @@ final class LocalMouth implements AutoCloseable {
             else {
                 latest = null;
                 stopIO();
+            }
+            signalDemand();
+        }
+    }
+
+    private void signalDemand() {
+        synchronized (demandChanged) { demandChanged.notifyAll(); }
+    }
+
+    // Wait without polling while only native tracking is selected or the peer has stopped.
+    // Backoff after socket errors is interruptible by a standby or mode change as well.
+    private boolean awaitDemand(int retryMs) {
+        synchronized (demandChanged) {
+            try {
+                if (retryMs > 0 && wanted()) demandChanged.wait(retryMs);
+                if (retryMs == 0) {
+                    while (!closed && !wanted()) demandChanged.wait();
+                }
+                return !closed;
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+                return false;
             }
         }
     }
@@ -272,11 +297,7 @@ final class LocalMouth implements AutoCloseable {
      * invalidates queued images.
      */
     private void receive() {
-        while (!closed) {
-            if (!wanted()) {
-                SystemClock.sleep(65);
-                continue;
-            }
+        while (awaitDemand(0)) {
             try (LocalServerSocket server = new LocalServerSocket(SOCKET)) {
                 listener = server;
                 while (wanted()) {
@@ -294,7 +315,7 @@ final class LocalMouth implements AutoCloseable {
                     } catch (IOException e) {
                         if (wanted()) {
                             failure = R.string.lf_disconnected;
-                            SystemClock.sleep(100);
+                            if (!awaitDemand(100)) return;
                         }
                     } finally {
                         connection = null;
@@ -314,7 +335,7 @@ final class LocalMouth implements AutoCloseable {
             } catch (IOException | RuntimeException e) {
                 if (wanted()) {
                     failure = R.string.lf_in_use;
-                    SystemClock.sleep(400);
+                    if (!awaitDemand(400)) return;
                 }
             } finally {
                 listener = null;
@@ -546,17 +567,26 @@ final class LocalMouth implements AutoCloseable {
         }
     }
 
-    @Override
-    public void close() {
+    /** Signal both workers first. The bridge can now release its native session before joining. */
+    void stopCapture() {
+        if (closed) return;
         closed = true;
+        demand = false;
         latest = null;
         if (live == this) live = null;
+        stopIO();
+        signalDemand();
         PoseSession t = training;
         if (t != null) t.cancel();
-        stopIO();
         synchronized (queue) {
+            pending = null;
             queue.notifyAll();
         }
+    }
+
+    @Override
+    public void close() {
+        stopCapture();
         try {
             source.join(550);
             worker.join(800);

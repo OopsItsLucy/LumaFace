@@ -53,7 +53,7 @@
     <string name="lf_idle">Inaktiv</string>
     <string name="lf_reenroll">Schnellprofil neu einmessen</string>
     <string name="lf_model_note">Vortrainiertes Modell ohne Einmessen. Die Zusatzrate hängt von der Rechenleistung ab.</string>
-    <string name="lf_fast_note">Dein Profil berechnet die Zusatzwerte auf der Brille. Ziel sind bis zu 90 Hz.</string>
+    <string name="lf_fast_note">Dein Profil berechnet Zunge und Wangen lokal mit bis zu 90 Hz.</string>
     <string name="lf_native_note">Nur die nativen PICO-Werte sind aktiv.</string>
     <string name="lf_waiting">Wartet</string>
     <string name="lf_active">Aktiv</string>
@@ -77,7 +77,7 @@
     <string name="lf_native_only">Nur PICO</string>
     <string name="lf_missing_license">Lizenzdatei fehlt.</string>
     <string name="lf_get_started">LumaFace einrichten</string>
-    <string name="lf_instructions">1. Tippe auf „Firmware prüfen“. Bei abweichenden Dateien behalte dein bisheriges Modul. Sonst installiere die LumaFace-Version von PicoET-Enhance in Magisk und starte die PICO neu. Lass die alte Bridge geschlossen.\n\n2. Aktiviere Augen- und Gesichtstracking in den PICO-Einstellungen. Starte LumaFace und erlaube beide Zugriffe.\n\n3. Installiere die LumaFace-ZIP in VRCFaceTracking, deaktiviere andere PICO-Empfänger und starte VRCFT neu. Nutze ein vertrautes WLAN. Die Messwerte sind unverschlüsselt.\n\n4. Dein Avatar braucht getrennte Wangen und Zungenrichtungen. Teste in der Vorschau, ob die Seiten für dich stimmen. In den Einstellungen kannst du sie tauschen.\n\nDie ersten beiden Raten zählen neue Augen- und Munddaten der PICO. Kamera zeigt gelieferte Mundbilder, Zusatz die daraus erzeugten Ergebnisse. Die OSC-Rate in VRChat kann abweichen.</string>
+    <string name="lf_instructions">1. Tippe auf „Firmware prüfen“. Bei abweichenden Dateien behalte dein bisheriges Modul. Sonst installiere LumaFace-Magisk-1.1.0.zip in Magisk und starte die PICO neu. Lass die alte Bridge geschlossen.\n\n2. Aktiviere Augen- und Gesichtstracking in den PICO-Einstellungen. Starte LumaFace und erlaube beide Zugriffe.\n\n3. Importiere LumaFace-VRCFT-0.6.7.zip unentpackt in VRCFaceTracking, deaktiviere andere PICO-Empfänger und starte VRCFT neu. Nutze ein vertrautes WLAN. Die Messwerte sind unverschlüsselt.\n\n4. Dein Avatar braucht getrennte Wangen und Zungenrichtungen. Teste in der Vorschau, ob die Seiten für dich stimmen. In den Einstellungen kannst du sie tauschen.\n\n5. Drücke die Powertaste kurz, um das Tracking zu pausieren. Beim Aufwecken läuft es weiter. Ein manueller Stopp bleibt bestehen.\n\nDie ersten beiden Raten zählen neue Augen- und Munddaten der PICO. Kamera zeigt gelieferte Mundbilder, Zusatz die daraus erzeugten Ergebnisse. Die OSC-Rate in VRChat kann abweichen.</string>
     <string name="lf_ok">Verstanden</string>
     <string name="lf_transmission">ÜBERTRAGUNG</string>
     <string name="lf_face_and_tongue">Gesicht und Zunge</string>
@@ -91,10 +91,10 @@
     <string name="lf_delete">Löschen</string>
     <string name="lf_erased">Schnellprofil gelöscht</string>
     <string name="lf_model_license">DINOv3-Lizenz lesen</string>
-    <string name="lf_credit">LumaFace 1.0.1-test.1   ·   auf Basis von Wolalas PicoEnhance</string>
+    <string name="lf_credit">LumaFace 1.1.0   ·   auf Basis von Wolalas PicoEnhance</string>
     <string name="lf_movements">ZUNGE UND WANGEN</string>
     <string name="lf_pico_length">Zungenlänge von PICO</string>
-    <string name="lf_pico_length_note">Im Schnellprofil misst PICO, wie weit du die Zunge herausstreckst. Richtung, Einrollen und Wangen kommen aus deinem Profil. Ausgeschaltet übernimmt das Profil auch die Länge.</string>
+    <string name="lf_pico_length_note">Eingeschaltet bestimmt PICO allein, wie weit du die Zunge herausstreckst. Lass den Schalter aus, damit das PC-Modul auch die Länge aus dem Schnellprofil nutzen kann.</string>
     <string name="lf_gain">Empfindlichkeit</string>
     <string name="lf_smoothing">Glättung</string>
     <string name="lf_filter_note">Weniger Glättung reagiert schneller. Mehr Glättung beruhigt kleine Bewegungen.</string>
@@ -102,7 +102,7 @@
     <string name="lf_flip_y">Zunge oben / unten tauschen</string>
     <string name="lf_flip_cheeks">Wangen tauschen</string>
     <string name="lf_reset">Standardwerte für Bewegungen</string>
-    <string name="lf_diagnostics">Diagnose öffnen (EN)</string>
+    <string name="lf_diagnostics">Diagnose öffnen</string>
     <string name="lf_start_first">Bitte starte zuerst das Tracking.</string>
     <string name="lf_repeat">Wiederholen</string>
     <string name="lf_pause">Pause</string>
@@ -195,6 +195,21 @@
     <string name="lf_system">Systemsprache</string>
     <string name="lf_language_button">Sprache  ·  DE / EN / 中文</string>
     <string name="lf_matching">Für das mitgelieferte Magisk-Modul</string>
-    <string name="lf_in_progress">Einmessen …</string>
     <string name="lf_hold_help">Während der Kalibrierung pausiert die Vorschau.</string>
+    <string name="lf_sleeping">Standby</string>
+    <string name="lf_sleep_detail">Tracking pausiert. Beim Aufwecken geht es weiter.</string>
+    <string name="lf_network_wait">Warte auf WLAN</string>
+    <string name="lf_network_detail">Die Kamera ist aus. Sobald das Netzwerk bereit ist, startet das Tracking.</string>
+    <string name="lf_waking">Tracking läuft wieder an …</string>
+    <string name="lf_stopping">Tracking wird beendet …</string>
+    <string name="lf_sleep_title">Automatischer Standby</string>
+    <string name="lf_sleep_hint">Beim Aufwecken läuft das vorher aktive Tracking automatisch weiter.</string>
+    <string name="lf_sleep_sheet">Ein kurzer Druck auf die Powertaste pausiert das Tracking und gibt die lokale Kamera frei. Beim Wechsel zu Virtual Desktop läuft es weiter.\n\nHast du das Tracking selbst gestoppt, bleibt es aus. Eine laufende Einmessung wird im Standby abgebrochen. Dein gespeichertes Profil bleibt erhalten.</string>
+    <string name="lf_sleep_measured">App pausiert nach %1$d ms</string>
+    <string name="lf_wake_measured">Tracking zurück nach %1$d ms</string>
+    <string name="lf_sleep_explain">Die Zeiten zeigen, wann die App die Aufnahme beendet hat und wann nach dem Aufwecken wieder frische Sensorwerte ankamen. Die IR-Lampen und die Verbindung zu VRChat werden dabei nicht gemessen.</string>
+    <string name="lf_details">Details</string>
+    <string name="lf_pc_rates">Zum PC</string>
+    <string name="lf_pc_off">Kein PC verbunden</string>
+    <string name="lf_paused_auto">Automatische Pause</string>
 </resources>

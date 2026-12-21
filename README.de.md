@@ -1,34 +1,16 @@
 ![LumaFace · PICO 4 Pro und VRCFaceTracking](docs/images/lumaface.svg)
 
-[English](README.md) · **Deutsch** · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; **[Download v1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1)** · [Testbericht](docs/TESTS.md) · [Selbst bauen](docs/BUILD.md)
+[English](README.md) · **Deutsch** · [简体中文](README.zh-CN.md) &nbsp; / &nbsp; **[Download v1.1.0](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.1.0)** · [Testbericht](docs/TESTS.md) · [Selbst bauen](docs/BUILD.md)
 
 # LumaFace für die PICO 4 Pro
 
 Blas eine Wange auf, wechsle zur anderen oder streck die Zunge schräg nach oben. LumaFace berechnet diese Bewegungen direkt auf der Brille und schickt die Werte zusammen mit Augen und Gesicht an VRCFaceTracking. Am PC brauchst du neben deinem gewohnten PCVR-Streaming nur VRCFaceTracking mit dem mitgelieferten Modul. PC Studio und ein separates Trainingsprogramm entfallen.
 
-**Du nutzt schon Test 2?** Dann bist du auf dem aktuellen Stand. Der erste reguläre Release übernimmt alle drei Dateien unverändert. APK und Magisk-Modul tragen weiter die Versionsnummer `1.0.1-test.1`, das Windows-Modul `0.6.6`.
+## 1.1.0 · Standby per Powertaste
 
-## v1.0.1 · Sanftere Zungenbewegungen
+Ein kurzer Druck auf die Powertaste pausiert das Tracking. Beim Aufwecken macht LumaFace weiter, wenn das Tracking vorher lief. Ein manueller Stopp bleibt bestehen. Du kannst weiterhin zwischen LumaFace und Virtual Desktop wechseln.
 
-Das PC-Modul **0.6.6** hebt die Zungenspitze sanfter an und stimmt den Winkel auf die Länge ab. So soll die Zunge seltener von der Lippe verdeckt werden. Das Kameramodell läuft weiter auf der PICO. Die Korrektur nutzt die Messwerte in VRCFT und lässt sich abschalten. Die neue Bewegung wurde simuliert. Der Spiegeltest in VRChat steht noch aus. [Reaktion einstellen](packaging/RECEIVER.md).
-
-**[↓ Windows-ZIP · 0.6.6](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)**
-
-## Wechsel von Beta 1 oder Test 1
-
-Lass die funktionierende Kombination aus APK und Magisk-Modul auf der PICO. **Für die Zungenkorrektur brauchst du nur die neue Windows-ZIP.** Sie funktioniert mit der ersten Beta und mit den PICO-Dateien aus Test 1.
-
-1. Sichere die Einstellungen deines Empfängers. Importiere **[LumaFace-VRCFT-0.6.6.zip](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip)** unentpackt in VRCFaceTracking. Beende VRCFT auch unten rechts neben der Uhr und starte es erneut. Prüfe, ob **LumaFace · Unified PICO 0.6.6** erscheint.
-2. Wähle **Schnellprofil**. Schalte in der neuen APK unter **Einstellungen → Zunge und Wangen** die Option **Zungenlänge von PICO** aus. So kommen beide Messwerte an. Die erste Beta sendet schon beide. Dein gespeichertes Profil bleibt erhalten. Für WLAN bleibt **Nur per USB** aus.
-3. Bewege die Zunge vor einem Spiegel erst waagerecht, dann langsam schräg nach oben. Wechsle die Seite und zieh sie schräg nach unten ein. Achte auf ungewolltes Anheben und Lücken an der Lippe. Sprich danach ein paar Worte.
-
-[Bisheriges PC-Modul 0.6.5](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1-test.1/LumaFace-VRCFT-0.6.5.zip)
-
-**Erste Installation?** Die drei Installationsdateien stehen unten. APK und Magisk-ZIP müssen aus demselben signierten Build stammen. Der Text in der Magisk-ZIP ist älter als das aktuelle Windows-Modul. Nimm für den PC die Version **0.6.6** und folge dieser Anleitung.
-
-**Vor einer Installation auf der PICO** · Die PicoET-Basis zielt auf 5.13.7. Auf einer PICO 4 Pro mit gemeldeter Version 5.13.8 stimmten beide Bibliotheken überein. Das ist keine Freigabe für jede Firmware. Beim Test blieb ein Neustart auf schwarzem Bildschirm hängen. Nach einem Neustart per Einschalttaste musste der Trackingdienst separat neu gestartet werden. Die Ursache des schwarzen Bildschirms ist ungeklärt. Halte die ursprüngliche Magisk-ZIP bereit und prüfe vorab die Firmware. [Testprotokoll](docs/TESTS.md)
-
-![Startseite der deutschen App mit Live-Vorschau, Auswahl für Standard und Schnellprofil und Firmwareprüfung](docs/images/home-de.png)
+**Was ist neu?** Die App gibt bei ausgeschaltetem Display ihre Tracking- und Kameraanfragen frei. Der Windows-Empfänger fordert nach dem Aufwachen die Daten schneller wieder an. Die Startseite zeigt den Verbindungsstatus, die gesendeten Werte pro Sekunde und den letzten Standby-Wechsel. Die [Zungensteuerung aus 0.6.6](packaging/RECEIVER.md) bleibt erhalten.
 
 ## Was du brauchst
 
@@ -36,10 +18,27 @@ Eine gerootete PICO 4 Pro mit Magisk, einen Windows-PC mit VRCFaceTracking 5.4.5
 
 | Datei im Release | Verwendung |
 | --- | --- |
-| [`LumaFace-1.0.1-test.1.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-1.0.1-test.1.apk) | Hauptapp auf der PICO. Hier prüfst du die Firmware, startest das Tracking und siehst die Werte. |
-| [`LumaFace-Magisk-1.0.1-test.1.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-Magisk-1.0.1-test.1.zip) | Ersetzt PicoET-Enhance unter derselben Modul-ID. Liefert lokale Mundbilder an genau diese APK. |
-| [`LumaFace-VRCFT-0.6.6.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/LumaFace-VRCFT-0.6.6.zip) | Wird am PC direkt in VRCFaceTracking importiert. |
-| [`SHA256SUMS-1.0.1-PC-0.6.6.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.0.1/SHA256SUMS-1.0.1-PC-0.6.6.txt) | Damit kannst du die drei Downloads kontrollieren. |
+| [`LumaFace-1.1.0.apk`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/LumaFace-1.1.0.apk) | Hauptapp auf der PICO. Hier prüfst du die Firmware, startest das Tracking und siehst die Werte. |
+| [`LumaFace-Magisk-1.1.0.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/LumaFace-Magisk-1.1.0.zip) | Ersetzt PicoET-Enhance unter derselben Modul-ID. Liefert lokale Mundbilder an genau diese APK. |
+| [`LumaFace-VRCFT-0.6.7.zip`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/LumaFace-VRCFT-0.6.7.zip) | Wird am PC direkt in VRCFaceTracking importiert. |
+| [`SHA256SUMS-1.1.0-PC-0.6.7.txt`](https://github.com/OopsItsLucy/LumaFace/releases/download/v1.1.0/SHA256SUMS-1.1.0-PC-0.6.7.txt) | Damit kannst du die drei Downloads kontrollieren. |
+
+Optional kannst du den [Dateisatz prüfen](docs/BUILD.md). Das Prüfprogramm vergleicht alle drei Downloads und kontrolliert, ob das Magisk-Modul genau diese APK erwartet.
+
+**Update von einer älteren Version** · Sichere deine bisherige Magisk-ZIP und eigene PC-Einstellungen. Installiere die APK über die vorhandene App, prüfe die Firmware und aktualisiere das passende Magisk-Modul. Starte die PICO danach einmal neu. Importiere die PC-ZIP unentpackt in VRCFaceTracking und starte es vollständig neu. Dein gespeichertes Schnellprofil bleibt beim App-Update erhalten. Eine Deinstallation löscht es. [Vorherige Version 1.0.1](https://github.com/OopsItsLucy/LumaFace/releases/tag/v1.0.1)
+
+**Vor einer Installation auf der PICO** · Die PicoET-Basis zielt auf 5.13.7. Auf einer PICO 4 Pro mit gemeldeter Version 5.13.8 stimmten beide Bibliotheken überein. Das ist keine Freigabe für jede Firmware. Beim Test blieb ein Neustart auf schwarzem Bildschirm hängen. Nach einem Neustart per Einschalttaste musste der Trackingdienst separat neu gestartet werden. Die Ursache des schwarzen Bildschirms ist ungeklärt. Halte die ursprüngliche Magisk-ZIP bereit und prüfe vorab die Firmware. [Testprotokoll](docs/TESTS.md)
+
+![Startseite der deutschen App mit Live-Vorschau, Auswahl für Standard und Schnellprofil und Firmwareprüfung](docs/images/home-de.png)
+
+## Standby in einer Minute prüfen
+
+1. Starte das Tracking und prüfe in der Vorschau, ob Augen und Mund Werte liefern. Für WLAN bleibt **Nur per USB** aus. Für die Kombination beider Zungenmessungen wähle **Schnellprofil** und lass **Zungenlänge von PICO** aus.
+2. Drücke die Powertaste kurz. Warte einige Sekunden und wecke die PICO wieder auf. LumaFace wartet bei Bedarf auf das WLAN. Eine laufende Einmessung wird abgebrochen, das letzte gespeicherte Profil bleibt erhalten.
+3. Schau unter **Automatischer Standby → Details** nach. Die App misst, wie lange sie zum Pausieren und bis zum ersten frischen Sensorwert braucht. Die gesendete Rate zeigt, was die App an den PC schickt. Prüfe deinen Avatar anschließend im Spiegel.
+4. Tippe auf **Tracking stoppen** und wiederhole den Vorgang. Jetzt muss das Tracking aus bleiben.
+
+Die Standby-Tests liefen mit künstlichen Kamerabildern im Android-Emulator. Wie schnell die IR-Lampen an einer echten PICO ausgehen, ist noch offen. Die Zeiten der App zeigen den Softwareablauf. Andere Programme und die PICO-Firmware können die Beleuchtung ebenfalls beeinflussen. [Testprotokoll](docs/TESTS.md)
 
 ## Installation
 
@@ -51,7 +50,7 @@ Installiere die APK auf der PICO und öffne **Firmware prüfen**. Falls die Ober
 
 | Meldung | Wie es weitergeht |
 | --- | --- |
-| **PICO-Bibliotheken passen** | Beide Dateien entsprechen der unterstützten Basis. Schritt 2 ist nur für die Einrichtung auf der Brille nötig. |
+| **PICO-Bibliotheken passen** | Beide Dateien entsprechen der unterstützten Basis. Fahre mit dem passenden 1.1.0-Modul in Schritt 2 fort. |
 | **Abweichende Firmware** | Stopp. Behalte dein bisheriges Magisk-Modul. Die lokale Kameraerweiterung ist für diese Dateien nicht freigegeben. |
 | **Prüfung nicht möglich** | Die App konnte mindestens eine Datei nicht lesen. Der Magisk-Installer kontrolliert beide mit Root-Rechten erneut. Nur bei erfolgreicher Prüfung fortfahren. Niemals eine Sperre umgehen. |
 
@@ -95,7 +94,7 @@ Tippe auf **Schnellprofil einmessen → Einmessen**. Lass die Brille so sitzen w
 
 ## So erkennst du, was ankommt
 
-**USB-Messung mit einer PICO 4 Pro** · Das Schnellprofil erreichte in 140 Sekunden im Mittel 88,3 neue lokale Mundwerte pro Sekunde. Standard erreichte in 60 Sekunden 9,6. Ein Zwei-Sekunden-Abschnitt im Schnellprofil fiel auf 12,5. [Messaufbau und Grenzen](docs/TESTS.md)
+**Frühere USB-Messung mit einer PICO 4 Pro** · Das Schnellprofil erreichte in 140 Sekunden im Mittel 88,3 neue lokale Mundwerte pro Sekunde. Standard erreichte in 60 Sekunden 9,6. Ein Zwei-Sekunden-Abschnitt im Schnellprofil fiel auf 12,5. [Messaufbau und Grenzen](docs/TESTS.md)
 
 Die beiden Balken zeigen die Wangen, der Punkt zeigt die Richtung der Zunge. Teste zuerst die Vorschau, danach die Werte in VRCFT und zuletzt den Avatar. Sind nur die Seiten vertauscht, kannst du Wangen, horizontale und vertikale Zungenrichtung getrennt umkehren.
 
@@ -120,7 +119,9 @@ Bei früheren Versionen blieb die Zunge im VRChat-Spiegel dank der beiden Messwe
 - **Kamera schnell, Zusatz langsam** · Wechsle von Standard zum Schnellprofil. Die Glättung beeinflusst die Reaktion, nicht die Kamerarate. Starte mit 110 % Empfindlichkeit und 25 ms Glättung.
 - **Vorschau richtig, Avatar falsch** · Prüfe die Parameter `CheekPuffLeft`, `CheekPuffRight`, `TongueOut`, `TongueLeft`, `TongueRight`, `TongueUp` und `TongueDown` in VRCFT und im Avatar. Ein einzelner gemeinsamer Blendshape kann die Wangen nicht getrennt darstellen.
 - **Keine Verbindung** · Prüfe WLAN, Gastnetz-Isolation, Firewall, den USB-Schalter und ob die alte Bridge noch läuft. [Optionale USB-Verbindung und weitere Details](docs/ARCHITECTURE.md).
-- **Diagnose** · Die neue Oberfläche und das Einmessen unterstützen Deutsch, Englisch und vereinfachtes Chinesisch. Bei deutscher Sprachwahl ist die übernommene Detaildiagnose überwiegend auf Englisch.
+- **Diagnose** · Unter **Einstellungen → Diagnose öffnen** wechselst du zwischen Deutsch, Englisch und vereinfachtem Chinesisch. „Zurück“ führt zu den Einstellungen. Technische Protokolle enthalten weiterhin englische Meldungen.
+
+![Diagnose mit getrennten Werten für Augen und Gesicht](docs/images/diagnostics-de.png)
 
 </details>
 

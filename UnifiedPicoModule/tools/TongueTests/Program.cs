@@ -1037,6 +1037,57 @@ tests.Add(("module_stop_joins_worker_releases_socket_and_restarts", async () => 
         await Wait(() => next.Snapshot().Override);
     } finally { module.Teardown(); }
 }));
+tests.Add(("udp_sleep_before_first_frame_or_first_ack_rechecks_only_the_known_headset", async () => {
+    using var headset = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+    var port = ((IPEndPoint)headset.Client.LocalEndPoint!).Port;
+    var settings = new BridgeSettings { IP = "127.0.0.1", ListenAddress = "127.0.0.1" };
+    using var source = new BridgeUdpSource(settings, _ => { }, true, true, 0, port);
+    using var lifetime = new CancellationTokenSource();
+    IPEndPoint? pc = null;
+    async Task<string> Read() {
+        var next = await headset.ReceiveAsync(lifetime.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(3));
+        pc ??= next.RemoteEndPoint;
+        Check(pc.Equals(next.RemoteEndPoint), "Recovery must not change the UDP endpoint");
+        return System.Text.Encoding.ASCII.GetString(next.Buffer);
+    }
+    async Task Write(string data) {
+        await headset.SendAsync(System.Text.Encoding.ASCII.GetBytes(data), pc!);
+    }
+    async Task<string> Subscribe() {
+        Check(await Read() == "DISCOVER_DAEMON", "Fresh discovery expected");
+        await Write("PXR_MODE mode=normal rooted=0 enhance=0 gate=0 plugin=off");
+        var sub = await Read();
+        Check(sub.StartsWith("PXR_SUB id=", StringComparison.Ordinal) && sub.EndsWith(" mask=3", StringComparison.Ordinal));
+        return sub.Substring(11, 16);
+    }
+    string Ack(string id, ulong epoch) => $"PXR_SUB_ACK id={id} mask=3 epoch={epoch:x16}";
+
+    source.Start(lifetime.Token);
+    var lost = await Subscribe();
+    // Screen went off before the first ACK. A bare SUB from the old session cannot recover.
+    var first = await Subscribe();
+    Check(first != lost, "Lost ACK must rotate identity");
+    await Write(Ack(first, 9));
+    // Protocol can already be pinned after the lost ACK. Await the actual response.
+    await Wait(() => source.Snapshot.Detail.Contains("effective=3", StringComparison.Ordinal));
+    var generation = source.Snapshot.Generation;
+    Check(await Read() == $"PXR_SUB id={first} mask=3", "Probe must keep the original mask and identity");
+    await Write(Ack(first, 9)); // Sensors still starting. A responsive bridge must not be reset.
+    await Task.Delay(600);
+    Check(source.Snapshot.Generation == generation && headset.Available == 0,
+        "An acknowledged probe may not restart a slow but healthy sensor");
+    Check(await Read() == $"PXR_SUB id={first} mask=3");
+    // Simulate sleep before the first sensor frame. Keep the same host, start a new epoch.
+    var next = await Subscribe();
+    Check(next != first, "Wake must not reuse a session ID");
+    await Write(Ack(first, 99));
+    await Task.Delay(60);
+    Check(!source.Snapshot.Detail.Contains("effective=3", StringComparison.Ordinal), "Old ACK accepted");
+    await Write(Ack(next, 2));
+    await Wait(() => source.Snapshot.Detail.Contains("effective=3", StringComparison.Ordinal));
+    Check(source.Snapshot.Generation > generation && source.Snapshot.DeviceMouth is null);
+    lifetime.Cancel();
+}));
 tests.Add(("real_udp_bridge_yields_face_subscription_during_mfr_without_dropping_eyes", async () => {
     using var fakeBridge = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
     int fakePort = ((IPEndPoint)fakeBridge.Client.LocalEndPoint!).Port;
@@ -1122,7 +1173,7 @@ tests.Add(("real_udp_bridge_yields_face_subscription_during_mfr_without_dropping
     Check(source.Snapshot.Mouth is null, "Mask=1 eye stream carries no mouth data");
 
     source.SetExternalMouthActive(false);
-    await ExpectDiscoverAndSub(3, 3);
+    var (_, activeId, _) = await ExpectDiscoverAndSub(3, 3);
     await Wait(() => source.Snapshot.Detail.Contains("effective=3", StringComparison.Ordinal));
     Check(source.Snapshot.Generation == initialGeneration && source.Snapshot.Eye is not null, "Resuming face subscription must preserve eye generation");
     await fakeBridge.SendAsync(XV2Packet(3, 3, 300, 300, 300, 0.5f, 0.55f), pcEp);
@@ -1131,10 +1182,15 @@ tests.Add(("real_udp_bridge_yields_face_subscription_during_mfr_without_dropping
     // Reproduce a PICO app stop and restart. The receiver used to wait 30 seconds.
     var timer = Stopwatch.StartNew();
     var beforeRestart = source.Snapshot.Generation;
-    await Task.Delay(1300);
+    await Task.Delay(250);
     Check(fakeBridge.Available == 0, "Early discovery before the silence threshold");
+    var probe = await fakeBridge.ReceiveAsync(cts.Token).AsTask().WaitAsync(TimeSpan.FromSeconds(2));
+    var probeText = System.Text.Encoding.ASCII.GetString(probe.Buffer);
+    Check(probeText == $"PXR_SUB id={activeId} mask=3" && probe.RemoteEndPoint.Equals(pcEp),
+        "The first silence check must repeat the current subscription on the pinned endpoint");
+    // No answer. Only now should the receiver retire the previous identity.
     var (reconnected, newId, _) = await ExpectDiscoverAndSub(3, 1);
-    Check(timer.ElapsedMilliseconds < 3500 && reconnected.Equals(pcEp) && initialId != newId,
+    Check(timer.ElapsedMilliseconds < 2200 && reconnected.Equals(pcEp) && initialId != newId && activeId != newId,
         "Expected a new handshake on the pinned endpoint before the generic timeout");
     await Wait(() => source.Snapshot.Detail.Contains("effective=3", StringComparison.Ordinal));
     Check(source.Snapshot.Generation > beforeRestart && source.Snapshot.Mouth is null &&

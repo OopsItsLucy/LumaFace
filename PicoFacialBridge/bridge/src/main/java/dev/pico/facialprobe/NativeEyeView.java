@@ -23,10 +23,12 @@ final class NativeEyeView extends LinearLayout {
     private long now;
     private int mask;
     private boolean running;
-    private final boolean chinese;
+    private final boolean chinese, german;
     NativeEyeView(Context context) {
         super(context); setOrientation(VERTICAL); ui = new BridgeUi(context); localized = BridgePreferences.localized(context);
-        chinese = localized.getResources().getConfiguration().getLocales().get(0).getLanguage().equals("zh");
+        String language = localized.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        chinese = language.equals("zh");
+        german = language.equals("de");
         readouts = new Readouts(context); addView(readouts, new LayoutParams(-1, -2));
         readouts.setId(R.id.native_readouts);
         ui.gap(this, 12); flags = ui.text(this, "", 11, FAINT); flags.setTypeface(MONO);
@@ -72,7 +74,7 @@ final class NativeEyeView extends LinearLayout {
                 if (!row.matches(query) || activeOnly && !active) continue;
                 next.add(row);
                 for (int field : new int[]{row.left, row.right}) if (field >= 0)
-                    description.append(row.english).append(' ').append(NativeEyeStatus.NAMES[field]).append(": ")
+                    description.append(chinese ? row.chinese : german ? row.german : row.english).append(' ').append(NativeEyeStatus.NAMES[field]).append(": ")
                             .append(data(field) == ExpressionStatus.Data.LIVE ? Float.toString(row.value(snapshot, field)) : state(data(field))).append("; ");
             }
             if (!next.equals(visible)) { visible.clear(); visible.addAll(next); requestLayout(); }
@@ -89,7 +91,7 @@ final class NativeEyeView extends LinearLayout {
             for (int i = 0; i < visible.size(); i++) {
                 NativeEyeStatus.Row row = visible.get(i); float y = i * d(78), width = getWidth();
                 paint.setTypeface(SANS);
-                text(canvas, chinese ? row.chinese : row.english, 0, y + d(20), width, 15, TEXT);
+                text(canvas, chinese ? row.chinese : german ? row.german : row.english, 0, y + d(20), width, 15, TEXT);
                 paint.setTypeface(MONO); text(canvas, row.code(), 0, y + d(36), width, 10, FAINT); paint.setTypeface(SANS);
                 if (row.right < 0) meter(canvas, row, row.left, "", 0, y, width);
                 else {

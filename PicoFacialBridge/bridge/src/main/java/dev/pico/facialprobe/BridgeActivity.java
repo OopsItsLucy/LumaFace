@@ -83,9 +83,10 @@ public final class BridgeActivity extends Activity {
         localized = BridgePreferences.localized(this);
         lastDotColor = Integer.MIN_VALUE; lastModeTone = Integer.MIN_VALUE; lastServiceActive = null;
         Configuration configuration = getResources().getConfiguration();
-        boolean shortWindow = configuration.screenHeightDp < 600;
+        boolean shortWindow = configuration.screenHeightDp < 600 || configuration.screenWidthDp < 620;
         FrameLayout background = new FrameLayout(this); background.setBackground(ui.ambient());
-        LinearLayout shell = ui.column(); shell.setPadding(ui.dp(28), ui.dp(24), ui.dp(28), ui.dp(8));
+        int margin = ui.dp(configuration.screenWidthDp < 620 ? 14 : 26);
+        LinearLayout shell = ui.column(); shell.setPadding(margin, ui.dp(20), margin, ui.dp(8));
         int width = ui.dp(Math.min(configuration.screenWidthDp, 1000));
         FrameLayout.LayoutParams shellParams = new FrameLayout.LayoutParams(width, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         if (shortWindow) {
@@ -102,6 +103,10 @@ public final class BridgeActivity extends Activity {
             final int page = i;
             tabs[i] = ui.button(navigation, s(labels[i]), () -> selectTab(page));
             tabs[i].setId(ids[i]); ui.equally(tabs[i], 2);
+            if (configuration.screenWidthDp < 520) {
+                tabs[i].setTextSize(13);
+                tabs[i].setPadding(ui.dp(3), ui.dp(9), ui.dp(3), ui.dp(10));
+            }
         }
         ui.gap(shell, 16);
         FrameLayout body = new FrameLayout(this);
@@ -123,32 +128,43 @@ public final class BridgeActivity extends Activity {
         setContentView(background); selectTab(selectedTab); render();
     }
     private void buildHeader(LinearLayout parent) {
-        boolean narrowWindow = getResources().getConfiguration().screenWidthDp < 480;
+        boolean narrowWindow = getResources().getConfiguration().screenWidthDp < 620;
         LinearLayout header = ui.row(); parent.addView(header);
-        ImageView mark = new ImageView(this); mark.setImageResource(R.drawable.ic_bridge);
+        ImageView mark = new ImageView(this); mark.setImageResource(R.drawable.ic_luma);
         mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        header.addView(mark, new LinearLayout.LayoutParams(ui.dp(54), ui.dp(54)));
-        LinearLayout brand = ui.column(); brand.setPadding(ui.dp(16), 0, ui.dp(12), 0);
+        boolean compact = getResources().getConfiguration().screenWidthDp < 420;
+        int markSize = ui.dp(compact ? 42 : 54);
+        header.addView(mark, new LinearLayout.LayoutParams(markSize, markSize));
+        LinearLayout brand = ui.column(); brand.setPadding(ui.dp(compact ? 10 : 16), 0, ui.dp(compact ? 0 : 12), 0);
         header.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView name = ui.text(brand, "LumaFace", 27, TEXT);
-        name.setTypeface(SERIF); name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
-        ui.gap(brand, 4); ui.text(brand, s(R.string.ui_subtitle), 13, MUTED);
+        TextView name = ui.text(brand, "LumaFace", compact ? 23 : 27, TEXT);
+        name.setTypeface(MEDIUM); name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
+        if (!compact) { ui.gap(brand, 4); ui.text(brand, s(R.string.ui_subtitle), 13, MUTED); }
         LinearLayout languages = ui.row(); languages.setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
         languages.setBackground(ui.shape(INSET, INSET_STROKE, 16));
         if (narrowWindow) {
             ui.gap(parent, 10); languages.setGravity(Gravity.END | Gravity.CENTER_VERTICAL); parent.addView(languages);
         } else header.addView(languages);
+        Button back = ui.button(header, s(R.string.lf_back), this::finish);
+        LinearLayout.LayoutParams backParams = new LinearLayout.LayoutParams(-2, -2);
+        backParams.leftMargin = ui.dp(10);
+        back.setLayoutParams(backParams);
         String language = BridgePreferences.language(this);
-        Button zh = ui.button(languages, "中文", () -> setLanguage("zh")); zh.setId(R.id.language_zh);
-        Button en = ui.button(languages, "EN", () -> setLanguage("en")); en.setId(R.id.language_en);
-        zh.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(64), -2));
-        LinearLayout.LayoutParams englishParams = new LinearLayout.LayoutParams(ui.dp(56), -2);
-        englishParams.leftMargin = ui.dp(2); en.setLayoutParams(englishParams);
-        zh.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10)); en.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10));
-        ui.styleTab(zh, language.equals("zh")); ui.styleTab(en, language.equals("en"));
-        zh.setEnabled(!language.equals("zh")); en.setEnabled(!language.equals("en"));
-        zh.setContentDescription(s(R.string.language) + ": 中文");
-        en.setContentDescription(s(R.string.language) + ": English");
+        addLocale(languages, R.id.language_de, "de", "DE", "Deutsch", language);
+        addLocale(languages, R.id.language_en, "en", "EN", "English", language);
+        addLocale(languages, R.id.language_zh, "zh", "中文", "中文", language);
+    }
+
+    private void addLocale(LinearLayout group, int id, String code, String label, String name, String active) {
+        Button button = ui.button(group, label, () -> setLanguage(code));
+        button.setId(id);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ui.dp(60), -2);
+        params.leftMargin = ui.dp(2);
+        button.setLayoutParams(params);
+        button.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10));
+        ui.styleTab(button, code.equals(active));
+        button.setEnabled(!code.equals(active));
+        button.setContentDescription(s(R.string.language) + " · " + name);
     }
     private void buildServiceCard(LinearLayout parent) {
         LinearLayout card = ui.card(parent);
@@ -166,7 +182,7 @@ public final class BridgeActivity extends Activity {
         dotParams.rightMargin = ui.dp(12); state.addView(statusDot, dotParams);
         status = ui.text(state, "", 28, TEXT); status.setId(R.id.status);
         ui.equally(status, 0);
-        status.setTypeface(SERIF);
+        status.setTypeface(MEDIUM);
         ui.gap(card, 8); serviceHint = ui.text(card, "", 14, MUTED);
         openSettingsButton = ui.button(card, s(R.string.open_app_settings), this::openAppSettings);
         openSettingsButton.setId(R.id.open_settings_button);
@@ -180,11 +196,16 @@ public final class BridgeActivity extends Activity {
         startButton.setId(R.id.start_button); ui.equally(startButton, 3); ui.styleButton(startButton, true);
         stopButton = ui.button(actions, s(R.string.stop), () -> send(BridgeService.STOP));
         stopButton.setId(R.id.stop_button); ui.equally(stopButton, 3);
-        restartButton = ui.button(actions, s(R.string.restart), () -> permissionsThen(BridgeService.RESTART));
-        restartButton.setId(R.id.restart_button); ui.equally(restartButton, 3);
+        // Preserve touch targets and avoid splitting German words in small floating windows.
+        boolean stackRestart = getResources().getConfiguration().screenWidthDp < 470;
+        if (stackRestart) ui.gap(card, 8);
+        restartButton = ui.button(stackRestart ? card : actions, s(R.string.restart),
+                () -> permissionsThen(BridgeService.RESTART));
+        restartButton.setId(R.id.restart_button);
+        if (!stackRestart) ui.equally(restartButton, 3);
     }
     private void intro(LinearLayout parent, int title, int hint) {
-        TextView heading = ui.text(parent, s(title), 22, TEXT); heading.setTypeface(SERIF); ui.gap(parent, 6);
+        TextView heading = ui.text(parent, s(title), 22, TEXT); heading.setTypeface(MEDIUM); ui.gap(parent, 6);
         ui.text(parent, s(hint), 14, MUTED); ui.gap(parent, 18);
     }
     private void buildAvatar(LinearLayout parent) {
@@ -201,7 +222,12 @@ public final class BridgeActivity extends Activity {
         boolean columns = getResources().getConfiguration().screenWidthDp >= 720;
         LinearLayout channels = columns ? ui.row() : ui.column(); parent.addView(channels);
         LinearLayout eye = trackingCard(channels, true), face = trackingCard(channels, false);
-        if (columns) { ui.equally(eye, 4); ui.equally(face, 4); ui.gap(parent, 12); }
+        if (columns) {
+            channels.setGravity(Gravity.TOP);
+            ui.equally(eye, 4); ui.equally(face, 4);
+            eye.getLayoutParams().height = face.getLayoutParams().height = LinearLayout.LayoutParams.MATCH_PARENT;
+            ui.gap(parent, 12);
+        }
         LinearLayout receiver = ui.card(parent); ui.title(receiver, s(R.string.ui_receiver));
         ui.gap(receiver, 16);
         usbSwitch = addSwitch(receiver, R.id.switch_usb, R.string.usb_only, BridgePreferences.USB_ONLY);
@@ -233,7 +259,7 @@ public final class BridgeActivity extends Activity {
     private void buildGaze(LinearLayout parent) {
         intro(parent, R.string.ui_gaze_title, R.string.ui_gaze_hint);
         LinearLayout delivery = ui.card(parent);
-        gazeState = ui.text(delivery, "", 24, ACCENT); gazeState.setId(R.id.gaze_status); gazeState.setTypeface(SERIF);
+        gazeState = ui.text(delivery, "", 24, ACCENT); gazeState.setId(R.id.gaze_status); gazeState.setTypeface(MEDIUM);
         ui.gap(delivery, 18); ui.text(delivery, s(R.string.ui_gaze_rate), 13, MUTED);
         ui.gap(delivery, 8); gazeRate = ui.text(delivery, "", 38, TEXT); gazeRate.setId(R.id.gaze_rate);
         gazeRate.setTypeface(MONO);
@@ -274,7 +300,7 @@ public final class BridgeActivity extends Activity {
         logButton.setId(R.id.show_logs); ui.equally(logButton, 3);
         Button copy = ui.button(buttons, s(R.string.ui_copy_logs), this::copyLogs);
         copy.setId(R.id.copy_logs); ui.equally(copy, 3);
-        ui.gap(logCard, 12); logs = ui.text(logCard, "", 12, 0xFFD8D2C7); logs.setId(R.id.diagnostic_logs);
+        ui.gap(logCard, 12); logs = ui.text(logCard, "", 12, MUTED); logs.setId(R.id.diagnostic_logs);
         logs.setTypeface(MONO); logs.setTextIsSelectable(true);
         logs.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12)); logs.setBackground(ui.shape(INSET, INSET_STROKE, 12));
         ui.text(parent, s(R.string.usage_hint), 13, FAINT);
@@ -298,7 +324,7 @@ public final class BridgeActivity extends Activity {
                 new int[]{ACCENT, MUTED});
         toggle.setThumbTintList(tint);
         toggle.setTrackTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
-                new int[]{0xff7a4a3a, RAISED_STROKE}));
+                new int[]{0xff326964, RAISED_STROKE}));
         toggle.setChecked(prefs.getBoolean(key, !BridgePreferences.USB_ONLY.equals(key)));
         parent.addView(toggle, new LinearLayout.LayoutParams(-1, -2));
         toggle.setOnCheckedChangeListener((view, checked) -> {
@@ -414,35 +440,45 @@ public final class BridgeActivity extends Activity {
             }
         }, "BridgeModeProbe").start();
     }
+    // The two-Hz diagnostic refresh should not restart switch animations or announce
+    // unchanged fields to accessibility services. Text selection must also survive a poll.
+    private static void tint(TextView view, int color) {
+        if (view.getCurrentTextColor() != color) view.setTextColor(color);
+    }
+
+    private static void checkIfChanged(Switch toggle, boolean value) {
+        if (toggle.isChecked() != value) toggle.setChecked(value);
+    }
+
     private void renderChannelHealth(TextView view, boolean enhanceBlocked, boolean localEnabled,
                                      boolean unsubscribed, int unsubscribedLabel, boolean sensorLive,
                                      boolean peerConnected, boolean peerSubscribed) {
         if (enhanceBlocked) {
-            view.setText(s(R.string.channel_enhance_disabled)); view.setTextColor(AMBER); return;
+            LumaUi.set(view, s(R.string.channel_enhance_disabled)); tint(view, AMBER); return;
         }
         if (!localEnabled) {
-            view.setText(s(R.string.disabled)); view.setTextColor(MUTED); return;
+            LumaUi.set(view, s(R.string.disabled)); tint(view, MUTED); return;
         }
         if (!BridgeState.udp) {
-            view.setText(s(R.string.channel_stopped)); view.setTextColor(MUTED); return;
+            LumaUi.set(view, s(R.string.channel_stopped)); tint(view, MUTED); return;
         }
         if (unsubscribed) {
-            view.setText(s(unsubscribedLabel)); view.setTextColor(MUTED); return;
+            LumaUi.set(view, s(unsubscribedLabel)); tint(view, MUTED); return;
         }
         if (peerConnected && BridgeState.avatarSendFailing) {
-            view.setText(s(R.string.channel_send_failed)); view.setTextColor(AMBER); return;
+            LumaUi.set(view, s(R.string.channel_send_failed)); tint(view, AMBER); return;
         }
         if (peerConnected && !peerSubscribed && BridgeState.peerAwaitingSub) {
-            view.setText(s(R.string.channel_awaiting_sub)); view.setTextColor(AMBER); return;
+            LumaUi.set(view, s(R.string.channel_awaiting_sub)); tint(view, AMBER); return;
         }
         if (BridgeState.status == R.string.status_waiting) {
-            view.setText(s(R.string.channel_standby)); view.setTextColor(MUTED); return;
+            LumaUi.set(view, s(R.string.channel_standby)); tint(view, MUTED); return;
         }
         if (sensorLive) {
-            view.setText(s(peerSubscribed ? R.string.channel_streaming : R.string.channel_ready));
-            view.setTextColor(SAGE); return;
+            LumaUi.set(view, s(peerSubscribed ? R.string.channel_streaming : R.string.channel_ready));
+            tint(view, SAGE); return;
         }
-        view.setText(s(R.string.no_data)); view.setTextColor(MUTED);
+        LumaUi.set(view, s(R.string.no_data)); tint(view, MUTED);
     }
     private void setActionState(Button button, boolean enabled, boolean primary) {
         button.setEnabled(enabled);
@@ -461,56 +497,55 @@ public final class BridgeActivity extends Activity {
         boolean eyeExprOff = mode.eyeBlocked, faceBlocked = mode.mouthBlocked;
         boolean sendEye = rawEye, sendFace = rawFace && !faceBlocked;
         if (eyeExprOff && faceBlocked) {
-            enhanceBanner.setText(s(R.string.enhance_banner_both));
+            LumaUi.set(enhanceBanner, s(R.string.enhance_banner_both));
             enhanceBanner.setVisibility(View.VISIBLE);
         } else if (eyeExprOff) {
-            enhanceBanner.setText(s(R.string.enhance_banner_eye));
+            LumaUi.set(enhanceBanner, s(R.string.enhance_banner_eye));
             enhanceBanner.setVisibility(View.VISIBLE);
         } else if (faceBlocked) {
-            enhanceBanner.setText(s(R.string.enhance_banner_face));
+            LumaUi.set(enhanceBanner, s(R.string.enhance_banner_face));
             enhanceBanner.setVisibility(View.VISIBLE);
         } else {
             enhanceBanner.setVisibility(View.GONE);
         }
         syncingSwitches = true;
         try {
-            eyeSwitch.setEnabled(true);
+            if (!eyeSwitch.isEnabled()) eyeSwitch.setEnabled(true);
             eyeSwitch.setAlpha(1f);
-            eyeSwitch.setChecked(rawEye);
+            checkIfChanged(eyeSwitch, rawEye);
             faceSwitch.setEnabled(!faceBlocked);
             faceSwitch.setAlpha(faceBlocked ? 0.52f : 1f);
-            faceSwitch.setChecked(!faceBlocked && rawFace);
+            checkIfChanged(faceSwitch, !faceBlocked && rawFace);
             gazeSwitch.setEnabled(true);
             gazeSwitch.setAlpha(1f);
-            gazeSwitch.setChecked(rawGaze);
-            usbSwitch.setChecked(BridgePreferences.usbOnly(prefs));
+            checkIfChanged(gazeSwitch, rawGaze);
+            checkIfChanged(usbSwitch, BridgePreferences.usbOnly(prefs));
         } finally {
             syncingSwitches = false;
         }
-        eyeHint.setText(s(eyeExprOff ? R.string.ui_eye_enhance_blocked_hint : R.string.ui_eye_hint));
-        eyeHint.setTextColor(eyeExprOff ? AMBER : FAINT);
-        faceHint.setText(s(faceBlocked ? R.string.ui_face_enhance_blocked_hint : R.string.ui_face_hint));
-        faceHint.setTextColor(faceBlocked ? AMBER : FAINT);
+        LumaUi.set(eyeHint, s(eyeExprOff ? R.string.ui_eye_enhance_blocked_hint : R.string.ui_eye_hint));
+        tint(eyeHint, eyeExprOff ? AMBER : FAINT);
+        LumaUi.set(faceHint, s(faceBlocked ? R.string.ui_face_enhance_blocked_hint : R.string.ui_face_hint));
+        tint(faceHint, faceBlocked ? AMBER : FAINT);
         OutputStatus out = BridgeState.outputs;
         boolean peerConnected = BridgeState.udp && !BridgeState.client.isEmpty();
         boolean peerSubscribed = peerConnected && out.subscribed;
         boolean eyeUnsubscribed = sendEye && peerSubscribed && (out.requestedMask & 1) == 0;
         boolean faceUnsubscribed = sendFace && peerSubscribed && (out.requestedMask & 2) == 0;
         double[] hz = BridgeState.rates.hz(nowNanos);
-        eyeRate.setText(s(R.string.ui_value_hz, sendEye && !eyeUnsubscribed && BridgeState.udp ? hz[0] : 0d));
-        faceRate.setText(s(R.string.ui_value_hz, sendFace && !faceUnsubscribed && BridgeState.udp ? hz[1] : 0d));
+        LumaUi.set(eyeRate, s(R.string.ui_value_hz, sendEye && !eyeUnsubscribed && BridgeState.udp ? hz[0] : 0d));
+        LumaUi.set(faceRate, s(R.string.ui_value_hz, sendFace && !faceUnsubscribed && BridgeState.udp ? hz[1] : 0d));
         renderChannelHealth(eyeHealth, false, sendEye, eyeUnsubscribed, R.string.peer_unsubscribed_eye,
                 BridgeState.eye, peerConnected, peerSubscribed);
         renderChannelHealth(faceHealth, faceBlocked, sendFace, faceUnsubscribed, R.string.peer_unsubscribed_face,
                 BridgeState.face, peerConnected, peerSubscribed);
-        status.setText(s(BridgeState.status)); serviceHint.setText(s(BridgeState.detail));
+        LumaUi.set(status, s(BridgeState.status)); LumaUi.set(serviceHint, s(BridgeState.detail));
         int dotColor = BridgeState.status == R.string.status_running ? SAGE :
                 BridgeState.status == R.string.status_error ? RED :
                 BridgeState.status == R.string.status_starting || BridgeState.status == R.string.status_waiting
                         || BridgeState.status == R.string.status_paused ? AMBER : FAINT;
         if (dotColor != lastDotColor) { ui.dot(statusDot, dotColor); lastDotColor = dotColor; }
-        boolean serviceActive = BridgeState.udp || BridgeState.status == R.string.status_starting
-                || BridgeState.status == R.string.status_waiting || BridgeState.status == R.string.status_paused;
+        boolean serviceActive = BridgeState.power != BridgeState.Power.STOPPED;
         if (lastServiceActive == null || lastServiceActive != serviceActive) {
             setActionState(startButton, !serviceActive, true);
             setActionState(stopButton, serviceActive, false);
@@ -520,11 +555,11 @@ public final class BridgeActivity extends Activity {
         boolean showSettings = !hasTrackingPermissions() && (permissionBlocked
                 || BridgeState.detail == R.string.detail_permission_settings);
         openSettingsButton.setVisibility(showSettings ? View.VISIBLE : View.GONE);
-        avatarClient.setText(BridgeState.client.isEmpty() ? s(BridgeState.clientMessage) : BridgeState.client);
-        avatarPackets.setText(s(R.string.ui_value_count, BridgeState.packets));
+        LumaUi.set(avatarClient, BridgeState.client.isEmpty() ? s(BridgeState.clientMessage) : BridgeState.client);
+        LumaUi.set(avatarPackets, s(R.string.ui_value_count, BridgeState.packets));
         BridgeNetwork.Snapshot net = BridgeState.network;
         boolean canCopyIp = !usbSwitch.isChecked() && !net.isEmpty() && !net.active.contains(BridgeNetwork.USB);
-        headsetIp.setText(usbSwitch.isChecked() ? s(R.string.usb_peer, BridgeNetwork.USB_PORT)
+        LumaUi.set(headsetIp, usbSwitch.isChecked() ? s(R.string.usb_peer, BridgeNetwork.USB_PORT)
                 : canCopyIp ? net.labeledAddresses : s(R.string.ui_no_lan));
         copyIpButton.setVisibility(usbSwitch.isChecked() ? View.GONE : View.VISIBLE);
         copyIpButton.setEnabled(canCopyIp);
@@ -535,24 +570,24 @@ public final class BridgeActivity extends Activity {
         boolean pupilOnly = BridgeStatusPolicy.isPupilOnly(mode);
         String badgeLabel = s(pupilOnly ? R.string.ui_mode_pupil_only
                 : mode.enhance ? R.string.ui_mode_enhanced : R.string.ui_mode_normal);
-        modeBadge.setText(blockedSummary.isEmpty() ? badgeLabel : badgeLabel + " · " + blockedSummary);
+        LumaUi.set(modeBadge, blockedSummary.isEmpty() ? badgeLabel : badgeLabel + " · " + blockedSummary);
         int modeTone = pupilOnly || !blockedSummary.isEmpty() ? AMBER : mode.enhance ? ACCENT : 0;
         if (modeTone != lastModeTone) { ui.pill(modeBadge, modeTone); lastModeTone = modeTone; }
         String modeSummary = pupilOnly ? s(R.string.mode_pupil_only)
                 : mode.enhance ? s(R.string.mode_enhance, mode.plugin) : s(R.string.mode_normal);
-        modeText.setText(s(R.string.mode_line, blockedSummary.isEmpty() ? modeSummary : modeSummary + " · " + blockedSummary));
-        address.setText(BridgeState.udp ? (BridgeState.address.isEmpty() ? s(R.string.ui_no_lan) : BridgeState.address)
+        LumaUi.set(modeText, s(R.string.mode_line, blockedSummary.isEmpty() ? modeSummary : modeSummary + " · " + blockedSummary));
+        LumaUi.set(address, BridgeState.udp ? (BridgeState.address.isEmpty() ? s(R.string.ui_no_lan) : BridgeState.address)
                 : s(R.string.status_stopped));
-        frames.setText(s(R.string.ui_value_frames, BridgeState.eyeFrames, BridgeState.faceFrames));
-        overruns.setText(s(R.string.ui_value_count, BridgeState.ringOverruns));
-        diagnosticError.setText(BridgeState.error.isEmpty() ? s(R.string.ui_no_error) : BridgeState.error);
-        diagnosticError.setTextColor(BridgeState.error.isEmpty() ? MUTED : RED);
+        LumaUi.set(frames, s(R.string.ui_value_frames, BridgeState.eyeFrames, BridgeState.faceFrames));
+        LumaUi.set(overruns, s(R.string.ui_value_count, BridgeState.ringOverruns));
+        LumaUi.set(diagnosticError, BridgeState.error.isEmpty() ? s(R.string.ui_no_error) : BridgeState.error);
+        tint(diagnosticError, BridgeState.error.isEmpty() ? MUTED : RED);
         renderGaze(rawGaze, nowMs, nowNanos);
-        logButton.setText(s(showingLogs ? R.string.hide_logs : R.string.show_logs));
+        LumaUi.set(logButton, s(showingLogs ? R.string.hide_logs : R.string.show_logs));
         logs.setVisibility(showingLogs ? View.VISIBLE : View.GONE);
         if (showingLogs && selectedTab == 2) {
             String value = BridgeState.logs(); if (value.isEmpty()) value = s(R.string.ui_logs_empty);
-            if (!value.contentEquals(logs.getText())) logs.setText(value);
+            LumaUi.set(logs, value);
         }
     }
     private void renderGaze(boolean gazeEnabled, long nowMs, long nowNanos) {
@@ -567,24 +602,24 @@ public final class BridgeActivity extends Activity {
             case STOPPED: linkLabel = R.string.status_stopped; break;
             default: linkLabel = R.string.ui_link_waiting;
         }
-        gazeState.setText(s(linkLabel));
-        gazeState.setTextColor(link == GazeStatus.Link.SUBSCRIBED ? SAGE : link == GazeStatus.Link.FAILED ? RED : MUTED);
-        gazeRate.setText(s(R.string.ui_value_hz, gazeEnabled && BridgeState.udp ? BridgeState.gazeRates.hz(nowNanos)[0] : 0d));
-        gazePackets.setText(s(R.string.ui_value_count, BridgeState.gazePackets));
-        gazeClient.setText(shown(snapshot.endpoint)); gazeId.setText(shown(snapshot.id));
-        gazeEpoch.setText(snapshot.epoch == 0 ? "—" : String.format(Locale.ROOT, "%016x", snapshot.epoch));
-        gazeLease.setText(link == GazeStatus.Link.SUBSCRIBED ? s(R.string.ui_value_seconds, snapshot.leaseRemainingMs(nowMs) / 1000d) : "—");
+        LumaUi.set(gazeState, s(linkLabel));
+        tint(gazeState, link == GazeStatus.Link.SUBSCRIBED ? SAGE : link == GazeStatus.Link.FAILED ? RED : MUTED);
+        LumaUi.set(gazeRate, s(R.string.ui_value_hz, gazeEnabled && BridgeState.udp ? BridgeState.gazeRates.hz(nowNanos)[0] : 0d));
+        LumaUi.set(gazePackets, s(R.string.ui_value_count, BridgeState.gazePackets));
+        LumaUi.set(gazeClient, shown(snapshot.endpoint)); LumaUi.set(gazeId, shown(snapshot.id));
+        LumaUi.set(gazeEpoch, snapshot.epoch == 0 ? "—" : String.format(Locale.ROOT, "%016x", snapshot.epoch));
+        LumaUi.set(gazeLease, link == GazeStatus.Link.SUBSCRIBED ? s(R.string.ui_value_seconds, snapshot.leaseRemainingMs(nowMs) / 1000d) : "—");
         GazeStatus.Data data = snapshot.data(gazeEnabled, nowMs, nowNanos);
         int dataLabel = data == GazeStatus.Data.OFF ? R.string.disabled : data == GazeStatus.Data.FRESH ? R.string.ui_data_fresh :
                 data == GazeStatus.Data.INVALID ? R.string.ui_data_invalid : data == GazeStatus.Data.STALE ? R.string.ui_data_stale : R.string.ui_data_waiting;
-        gazeData.setText(s(dataLabel)); gazeData.setTextColor(data == GazeStatus.Data.FRESH ? SAGE :
+        LumaUi.set(gazeData, s(dataLabel)); tint(gazeData, data == GazeStatus.Data.FRESH ? SAGE :
                 data == GazeStatus.Data.INVALID || data == GazeStatus.Data.STALE ? AMBER : MUTED);
         long age = snapshot.sourceAgeNanos(nowNanos);
-        gazeAge.setText(age < 0 ? "—" : s(R.string.ui_value_ms, age / 1_000_000d));
-        gazeEyeState.setText(s(gazeEnabled ? R.string.ui_enabled : R.string.ui_disabled));
-        gazeEyeState.setTextColor(gazeEnabled ? SAGE : MUTED);
-        gazeError.setText(snapshot.error.isEmpty() ? s(R.string.ui_no_error) : snapshot.error);
-        gazeError.setTextColor(snapshot.error.isEmpty() ? MUTED : RED);
+        LumaUi.set(gazeAge, age < 0 ? "—" : s(R.string.ui_value_ms, age / 1_000_000d));
+        LumaUi.set(gazeEyeState, s(gazeEnabled ? R.string.ui_enabled : R.string.ui_disabled));
+        tint(gazeEyeState, gazeEnabled ? SAGE : MUTED);
+        LumaUi.set(gazeError, snapshot.error.isEmpty() ? s(R.string.ui_no_error) : snapshot.error);
+        tint(gazeError, snapshot.error.isEmpty() ? MUTED : RED);
     }
     @Override public void onSaveInstanceState(Bundle saved) {
         saved.putInt("tab", selectedTab); saved.putBoolean("logs", showingLogs);

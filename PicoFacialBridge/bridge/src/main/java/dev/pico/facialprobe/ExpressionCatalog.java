@@ -27,13 +27,14 @@ final class ExpressionCatalog {
         "右眉心上抬 · 独立"
     };
     static final class Row {
-        final String chinese, english;
+        final String chinese, english, german;
         final int left, right;
-        Row(String chinese, String english, int left, int right) {
-            this.chinese = chinese; this.english = english; this.left = left; this.right = right;
+        Row(String chinese, String english, String german, int left, int right) {
+            this.chinese = chinese; this.english = english; this.german = german; this.left = left; this.right = right;
         }
         boolean matches(String query) {
             return chinese.contains(query) || english.toLowerCase(java.util.Locale.ROOT).contains(query)
+                    || german.toLowerCase(java.util.Locale.ROOT).contains(query)
                     || NAMES[left].toLowerCase(java.util.Locale.ROOT).contains(query)
                     || right >= 0 && NAMES[right].toLowerCase(java.util.Locale.ROOT).contains(query)
                     || CHINESE[left].contains(query) || right >= 0 && CHINESE[right].contains(query);
@@ -41,42 +42,42 @@ final class ExpressionCatalog {
     }
     static final Row[][] GROUPS = {
         {
-            new Row("闭眼", "Blink", 28, 38),
-            new Row("睁大", "Eye wide", 47, 46),
-            new Row("眯眼", "Squint", 26, 41),
-            new Row("眉心上抬", "Inner brow raise", 3, 52),
-            new Row("眉毛下压", "Brow down", 16, 4),
-            new Row("外眉上抬", "Outer brow raise", 30, 36),
-            new Row("向上看", "Look up", 31, 35),
-            new Row("向下看", "Look down", 0, 12),
-            new Row("向内看", "Look in", 2, 11),
-            new Row("向外看", "Look out", 44, 45)
+            new Row("闭眼", "Blink", "Blinzeln", 28, 38),
+            new Row("睁大", "Eye wide", "Augen weit öffnen", 47, 46),
+            new Row("眯眼", "Squint", "Augen zusammenkneifen", 26, 41),
+            new Row("眉心上抬", "Inner brow raise", "Innere Brauen heben", 3, 52),
+            new Row("眉毛下压", "Brow down", "Brauen senken", 16, 4),
+            new Row("外眉上抬", "Outer brow raise", "Äußere Brauen heben", 30, 36),
+            new Row("向上看", "Look up", "Nach oben schauen", 31, 35),
+            new Row("向下看", "Look down", "Nach unten schauen", 0, 12),
+            new Row("向内看", "Look in", "Nach innen schauen", 2, 11),
+            new Row("向外看", "Look out", "Nach außen schauen", 44, 45)
         },
         {
-            new Row("脸颊上提", "Cheek squint", 29, 37),
-            new Row("皱鼻", "Nose sneer", 1, 13),
-            new Row("鼓腮", "Cheek puff", 43, -1)
+            new Row("脸颊上提", "Cheek squint", "Wangen anheben", 29, 37),
+            new Row("皱鼻", "Nose sneer", "Nase rümpfen", 1, 13),
+            new Row("鼓腮", "Cheek puff", "Wangen aufblasen", 43, -1)
         },
         {
-            new Row("张嘴", "Jaw open", 7, -1),
-            new Row("闭嘴", "Mouth close", 5, -1),
-            new Row("下颌侧移", "Jaw sideways", 32, 15),
-            new Row("下颌前伸", "Jaw forward", 25, -1),
-            new Row("微笑", "Smile", 19, 21),
-            new Row("嘴角下垂", "Frown", 27, 40),
-            new Row("嘴角拉伸", "Mouth stretch", 33, 42),
-            new Row("酒窝", "Dimple", 49, 23),
-            new Row("抿嘴", "Lip press", 20, 22),
-            new Row("上唇上提", "Upper lip raise", 39, 8),
-            new Row("下唇下拉", "Lower lip drop", 50, 6),
-            new Row("嘴部侧移", "Mouth sideways", 24, 48),
-            new Row("嘴唇漏斗", "Funnel", 10, -1),
-            new Row("噘嘴", "Pucker", 34, -1),
-            new Row("上唇内卷", "Upper lip roll", 14, -1),
-            new Row("下唇内卷", "Lower lip roll", 18, -1),
-            new Row("上唇耸起", "Upper lip shrug", 9, -1),
-            new Row("下唇耸起", "Lower lip shrug", 17, -1),
-            new Row("伸舌", "Tongue out", 51, -1)
+            new Row("张嘴", "Jaw open", "Kiefer öffnen", 7, -1),
+            new Row("闭嘴", "Mouth close", "Mund schließen", 5, -1),
+            new Row("下颌侧移", "Jaw sideways", "Kiefer seitwärts", 32, 15),
+            new Row("下颌前伸", "Jaw forward", "Kiefer nach vorn", 25, -1),
+            new Row("微笑", "Smile", "Lächeln", 19, 21),
+            new Row("嘴角下垂", "Frown", "Mundwinkel senken", 27, 40),
+            new Row("嘴角拉伸", "Mouth stretch", "Mund in die Breite ziehen", 33, 42),
+            new Row("酒窝", "Dimple", "Grübchen", 49, 23),
+            new Row("抿嘴", "Lip press", "Lippen zusammenpressen", 20, 22),
+            new Row("上唇上提", "Upper lip raise", "Oberlippe heben", 39, 8),
+            new Row("下唇下拉", "Lower lip drop", "Unterlippe senken", 50, 6),
+            new Row("嘴部侧移", "Mouth sideways", "Mund seitwärts", 24, 48),
+            new Row("嘴唇漏斗", "Funnel", "Lippen trichtern", 10, -1),
+            new Row("噘嘴", "Pucker", "Lippen spitzen", 34, -1),
+            new Row("上唇内卷", "Upper lip roll", "Oberlippe einrollen", 14, -1),
+            new Row("下唇内卷", "Lower lip roll", "Unterlippe einrollen", 18, -1),
+            new Row("上唇耸起", "Upper lip shrug", "Oberlippe hochziehen", 9, -1),
+            new Row("下唇耸起", "Lower lip shrug", "Unterlippe hochziehen", 17, -1),
+            new Row("伸舌", "Tongue out", "Zunge herausstrecken", 51, -1)
         }
     };
     private ExpressionCatalog() {}

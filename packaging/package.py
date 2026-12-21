@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse, hashlib, json, os, re, shutil, stat, zipfile
 
 BASE_SHA = "fa49360a50825fb2043d95fd328f96640213a887f6bc8750e75272768ad2498b"
-VERSION = "1.0.1-test.1"
+VERSION = "1.1.0"
 HERE = Path(__file__).resolve().parent
 
 
@@ -49,7 +49,7 @@ def pack_magisk(base, local, out, digest):
                 data = f"""id=picoet-enhance
 name=PicoET-Enhance - LumaFace Local
 version=2.9.0-luma.{VERSION}
-versionCode=41
+versionCode=42
 author=OopsItsLucy / PicoET-Enhance contributors
 description=PICO 4 Pro. Local LumaFace camera and native eye/face processing. Replaces PicoET-Enhance 2.9.0 LAN camera mode. Use only with the matching APK. Reboot after installation. Experimental.
 """
@@ -70,7 +70,7 @@ description=PICO 4 Pro. Local LumaFace camera and native eye/face processing. Re
                 )
             elif name == "customize.sh":
                 # Append only. The original two SHA-256 checks and permission operations are byte-identical.
-                data += b'\nui_print "- LumaFace beta: replaces LAN camera with a local-only mouth channel."\nui_print "- Install the matching LumaFace APK and reboot. Keep other tracking apps closed at boot."\n'
+                data += b'\nui_print "- LumaFace replaces the LAN camera with a local-only mouth channel."\nui_print "- Install the matching LumaFace APK and reboot. Keep other tracking apps closed at boot."\n'
             elif name == "README.md":
                 entry(archive, "UPSTREAM.md", data)
                 data = (HERE / "QUICKSTART.md").read_bytes()

@@ -43,18 +43,20 @@ final class ExpressionPanel extends LinearLayout {
     private int mask, nativeMask, region;
     private boolean running, frozen, activeOnly;
     private String query = "";
-    private final boolean chinese;
+    private final boolean chinese, german;
 
     ExpressionPanel(Context context) {
         super(context); ui = new BridgeUi(context); localized = BridgePreferences.localized(context);
-        chinese = localized.getResources().getConfiguration().getLocales().get(0).getLanguage().equals("zh");
+        String language = localized.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        chinese = language.equals("zh");
+        german = language.equals("de");
         setOrientation(VERTICAL); setPadding(ui.dp(28), ui.dp(20), ui.dp(28), 0);
         LinearLayout toolbar = ui.row(); addView(toolbar);
         Button back = ui.button(toolbar, "‹", () -> ((Activity) context).finish());
         back.setId(R.id.expression_back); back.setContentDescription(s(R.string.expressions_back));
         back.setLayoutParams(new LayoutParams(ui.dp(48), ui.dp(48))); back.setTextSize(26);
         TextView title = ui.text(toolbar, s(R.string.expressions_title), 24, TEXT);
-        ui.equally(title, 12); title.setSingleLine(true); title.setTypeface(SERIF);
+        ui.equally(title, 12); title.setSingleLine(true); title.setTypeface(MEDIUM);
         freeze = ui.button(toolbar, s(R.string.expressions_freeze), () -> {
             frozen = !frozen;
             if (!frozen) {
@@ -124,7 +126,7 @@ final class ExpressionPanel extends LinearLayout {
                 if (search.getVisibility() == GONE) search.setText("");
             } else if (item.getItemId() == 2) { activeOnly = !activeOnly; redraw(); }
             else if (item.getItemId() == 4) {
-                TextView text = new TextView(getContext()); text.setTextColor(0xFFD8D2C7); text.setTextSize(12);
+                TextView text = new TextView(getContext()); text.setTextColor(MUTED); text.setTextSize(12);
                 text.setTypeface(Typeface.MONOSPACE); text.setTextIsSelectable(true); text.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
                 text.setText(String.join("\n\n", s(R.string.outputs_hint), TrackingMode.advertise(BridgeState.mode),
                         nativeEye.describe(), snapshot.describe(), outputs.describe()));
@@ -229,7 +231,9 @@ final class ExpressionPanel extends LinearLayout {
                 if (!row.matches(query) || activeOnly && !active(row.left) && (row.right < 0 || !active(row.right))) continue;
                 next.add(row);
                 for (int shape : new int[]{row.left, row.right}) if (shape >= 0)
-                    description.append(chinese ? ExpressionCatalog.CHINESE[shape] : ExpressionCatalog.NAMES[shape])
+                    description.append(chinese ? ExpressionCatalog.CHINESE[shape]
+                                    : german ? row.german + (row.right < 0 ? "" : shape == row.left ? " links" : " rechts")
+                                    : ExpressionCatalog.NAMES[shape])
                             .append(": ").append(data(shape) == ExpressionStatus.Data.LIVE
                                     ? String.format(Locale.ROOT, "%.3f", snapshot.value(shape)) : s(stateLabel(data(shape)))).append("; ");
             }
@@ -246,7 +250,7 @@ final class ExpressionPanel extends LinearLayout {
                 ExpressionCatalog.Row row = visible.get(i);
                 float y = i * d(78);
                 boolean lit = active(row.left) || row.right >= 0 && active(row.right);
-                text(canvas, chinese ? row.chinese : row.english, 0, y + d(20), width, 15, lit ? TEXT : MUTED, medium);
+                text(canvas, chinese ? row.chinese : german ? row.german : row.english, 0, y + d(20), width, 15, lit ? TEXT : MUTED, medium);
                 String codes = ExpressionCatalog.NAMES[row.left] + (row.right < 0 ? "" : " / " + ExpressionCatalog.NAMES[row.right]);
                 text(canvas, codes, 0, y + d(36), width, 10, FAINT, MONO);
                 if (row.right < 0) meter(canvas, row.left, "", 0, y, width);

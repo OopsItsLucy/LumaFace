@@ -22,7 +22,7 @@ Windows                                  LumaFace VRCFT module → VRCFT → VRC
 1. [The supervisor](../local-camera/supervise.sh) checks the installed APK path, its SHA-256 digest and the Android user-0 app UID. A matching APK enables local camera reconciliation. The original PicoET checks still require the supported PICO libraries and an idle tracking service for the initial attachment.
 2. [The controller generator](../local-camera/controller.py) makes focused edits to the pinned upstream sources. It disables the camera LAN, results and eye feeds. It also clears the daemon's consumed image slots before reuse. The unchanged companion panel may still show controls for upstream features. Requests to turn on these network feeds return `local_only`.
 3. [The local camera core](../local-camera/local_core.cpp) connects to the abstract Unix socket `dev.pico.lumaface.mouth.v1` only from the device. It checks the kernel peer UID, app data directory owner and root-owned pairing file. The APK accepts a producer with UID 0. Root processes are inside this trust boundary.
-4. The upstream file-backed IPC passes a 400 × 400 GRAY8 mouth image. The local adapter keeps at most one partially sent frame and disconnects a blocked consumer after 80 ms. The upstream capture lease has a short grace period after demand disappears. The camera adapter has no image network listener.
+4. The upstream file-backed IPC passes a 400 × 400 GRAY8 mouth image. The local adapter keeps at most one partially sent frame and disconnects a blocked consumer after 80 ms. The generated daemon releases its tracking demand on the first update with no consumers. The local-only build removes the upstream five-second grace period. The camera adapter has no image network listener.
 5. [LocalMouth](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/LocalMouth.java) owns three reusable image buffers. The reader fills one, the inference worker may own another and a third may wait. New arrivals replace a waiting frame. Images older than 100 ms at ingestion or with duplicate sensor times are dropped. Connection and model changes invalidate pending work.
 
 ### LUM1 local framing
@@ -70,9 +70,25 @@ The default headset switch **Use PICO tongue extension** keeps the original PICO
 
 The [decoder](../UnifiedPicoModule/Protocol/HeadsetMouth.cs) checks freshness and masks before [the SDK adapter](../UnifiedPicoModule/Sdk/UnifiedPicoTrackingModule.cs) applies [Fast motion](../UnifiedPicoModule/Mapping/FastTongueMotion.cs). A repeated poll cannot advance the filter. A different epoch, clock rewind or a gap of 100 ms or more starts from the new observation. Expiry, teardown or a change to Standard, PICO-only, native length, external MFR or an unowned face clears the filter. These modes keep their existing channel mappings. A missing vertical signal never creates a vertical direction. See the [settings and rollback guide](../packaging/RECEIVER.md).
 
+## What happens when the wearer presses the power button
+
+[HeadsetPower](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/HeadsetPower.java) belongs to the foreground service. It watches Android [screen broadcasts](https://developer.android.com/reference/android/content/Intent#ACTION_SCREEN_OFF), [interactive state](https://developer.android.com/reference/android/os/PowerManager#isInteractive()) and the default display. VR is an active display mode. Changing activities, starting Virtual Desktop or opening an overlay keeps the session alive. Display-off, doze, suspended states and Android shutdown all request a pause.
+
+[TrackingGate](../PicoFacialBridge/bridge/src/main/java/dev/pico/facialprobe/TrackingGate.java) keeps the user's request separate from the current display state. The main thread serializes service commands, display transitions and worker completion.
+
+| Event | Action |
+| --- | --- |
+| Display goes to sleep | Cancel pending work, release the PICO session, end any pending calibration, close local image delivery, release transport resources and clear readings. A [bounded cleanup lock](https://developer.android.com/reference/android/os/PowerManager.WakeLock#acquire(long)) lasts at most two seconds. |
+| Display stays asleep | A previously started service keeps a lightweight foreground listener. It holds no ongoing CPU or multicast lock, tracking session or image subscription. The Magisk supervisor can remain installed and idle. |
+| Wake during cleanup | Finish releasing the old worker before starting a new one. The wake request survives duplicate or interleaved notifications. |
+| Wake after Start | Wait for usable LAN in network mode. USB can start without Wi-Fi. Retry a waking PICO service after 200, 450, 900 and 1,800 ms, then at five-second intervals. Drain the first non-empty batch of each reopened native ring before exposing fresh values. |
+| Stop | A manual stop prevents automatic restart. An explicit PC stop is remembered across sleep until a peer subscribes again. A new boot still requires Start. |
+
+The dashboard measures app cleanup and time to the first fresh native values after wake. Only the last cycle is kept in memory. Those numbers cannot measure LED power, the PC's receive rate or the final avatar response. PICO controls the emitters and other clients may hold independent requests.
+
 ### Recovering a restarted bridge
 
-Since 0.6.5 the receiver keeps the active peer pinned and retries a unicast discovery and subscription after two seconds without activity on a previously streaming split UDP connection. A fresh subscription drops the old epoch and clears the previous frame. The longer timeout still controls a change of peer. An intentional zero-mask pause, a live heartbeat, a legacy peer or TCP does not trigger this early retry. Two seconds is the retry threshold. The service and network must be ready for data to resume.
+The [0.6.7 UDP receiver](../UnifiedPicoModule/Transport/BridgeUdpSource.cs) checks a quiet split stream after 550 ms by repeating the existing nonzero subscription. A live response preserves the epoch. After another 350 ms of silence, it clears the old frame and requests a fresh handshake at the same endpoint. The receiver can also recover from sleep between the mode announcement and the first acknowledgement, or before the first sensor sample. Unicast retries run every half second for the first eight seconds. Changing the peer still requires normal discovery. A zero-mask pause stays quiet. TCP, legacy streams and the wire format keep their previous behavior. Wake timings depend on Wi-Fi, firmware and the PC polling loop.
 
 ## Networking and trust
 
